@@ -121,7 +121,7 @@ def grafico_notas(filas: list[dict]):
         tooltip=[alt.Tooltip('asignatura:N', title='Asignatura'), alt.Tooltip('nota_texto:N', title='Nota'),
                  alt.Tooltip('fase:N', title='Fase'), alt.Tooltip('estado:N', title='Estado')])
     linea = alt.Chart(pd.DataFrame({'x': [panel_notas.APROBADO]})).mark_rule(color=COLOR_LINEA, strokeDash=[4, 3], strokeWidth=1.5).encode(x='x:Q')
-    return (barras + linea).properties(height=max(120, 34 * len(df) + 40))
+    return (barras + linea).properties(height=alt.Step(34))       # 34 px por asignatura (con una altura fija total Streamlit aplastaba las barras en una sola fila)
 
 
 def zona_panel_notas(recursos):
@@ -225,7 +225,7 @@ def barra_lateral(recursos):
     ss = st.session_state
     g = servicios.estado_google()
     with st.sidebar:
-        st.header('Tus notas')
+        st.subheader('Google')
         if g['lista']:
             st.success('Google conectado')
         else:
@@ -245,6 +245,8 @@ def barra_lateral(recursos):
                 st.markdown(INSTRUCCIONES_HOJA)
             else:
                 st.error(r.mensaje)
+        st.divider()
+        st.subheader('Tus notas y fuente')
         st.caption('Sin Google, rellena la tabla «Introducir mis notas a mano» de la página principal.')
         st.radio('¿Con qué notas calculo?', FUENTES_NOTAS, index=0 if g['lista'] else 1, key='fuente_notas', horizontal=True)
         st.caption('El plan de estudio y el informe usan siempre tu hoja de Google, porque actúan sobre tus datos reales. '
@@ -418,10 +420,14 @@ def main():
     st.caption('Dudas sobre la PAU de Madrid con la fuente citada, cálculo de tu nota de admisión, plan de estudio, informes y correo a tu orientador.')
     barra_lateral(recursos)
     cuenta_atras_cabecera()
+    st.subheader('Mis notas')
     zona_notas_manuales()
     zona_panel_notas(recursos)
     zona_que_nota_necesito()
+    st.subheader('Tus datos')
     zona_contacto()
+    st.divider()
+    st.subheader('Chat')
     ss = st.session_state
     peticion = peticiones.descartar_repetida(ss, st.chat_input('Escribe tu petición'))
     if peticion:

@@ -1,0 +1,9 @@
+# Tema sobrio de Nota en Claro: un solo color principal (azul) y texto oscuro sobre fondos claros.
+# Contraste medido (fórmula WCAG 2.x): texto #1a202c sobre #ffffff 16,32:1 y sobre #eef2f7 14,52:1; blanco sobre #2b6cb0 5,42:1;
+# #2b6cb0 sobre #ffffff 5,42:1 y sobre #eef2f7 4,82:1 (todos >= 4,5:1).
+[theme]
+base = "light"
+primaryColor = "#2b6cb0"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#eef2f7"
+textColor = "#1a202c"

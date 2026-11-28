@@ -302,3 +302,49 @@ def test_sin_franja_el_agente_no_recibe_el_argumento(tmp_path):
 def test_la_franja_no_se_pasa_a_otras_acciones(tmp_path):
     o, _ = orq(tmp_path, 'informe')           # AccionesFalso.ejecutar no acepta `franja`: si se pasara, fallaría
     assert eventos(o, franja=FRANJA)[-1]['resultado']['texto'] == 'hecho'
+
+
+# --- selector de la fuente de notas (1.3) --------------------------------------------------------------------------------------
+
+NOTAS_HOJA_DISTINTAS = {'nota_media_bachillerato': 5.0, 'materias': []}
+
+
+class PuenteLeerNotas:
+    def __init__(self, datos=NOTAS_MANUALES):
+        self.datos, self.llamadas = datos, []
+
+    def llamar(self, n, a=None):
+        self.llamadas.append(n)
+        return ResultadoLlamada(True, datos=self.datos)
+
+
+def test_fuente_hoja_ignora_las_notas_a_mano_guardadas(tmp_path):
+    puente = PuenteLeerNotas()
+    o, _ = orq(tmp_path, 'nota_admision', puente=puente)
+    r = eventos(o, 'calcula mi nota', notas_manuales={'nota_media_bachillerato': 1, 'materias': []}, fuente_notas='hoja')[-1]['resultado']
+    assert puente.llamadas == ['leer_notas'] and r['origen_notas'] == 'hoja' and '11,524' in r['texto']
+    assert r['texto'].startswith('He calculado tu nota con **tu hoja de Google «Mis notas»**.')
+
+
+def test_fuente_formulario_usa_las_notas_a_mano_aunque_haya_hoja(tmp_path):
+    puente = PuenteLeerNotas(NOTAS_HOJA_DISTINTAS)
+    o, _ = orq(tmp_path, 'nota_admision', puente=puente)
+    r = eventos(o, 'calcula mi nota', notas_manuales=NOTAS_MANUALES, fuente_notas='formulario')[-1]['resultado']
+    assert puente.llamadas == [] and r['origen_notas'] == 'formulario' and '11,524' in r['texto']
+    assert r['texto'].startswith('He calculado tu nota con **las notas introducidas a mano**.')
+
+
+def test_fuente_formulario_sin_notas_guardadas_avisa_y_no_lee_la_hoja(tmp_path):
+    puente = PuenteLeerNotas()
+    o, t = orq(tmp_path, 'nota_admision', puente=puente)
+    r = eventos(o, 'calcula mi nota', fuente_notas='formulario')[-1]['resultado']
+    assert r['error'] and r['texto'] == ('Has elegido «Simulación a mano», pero aún no has guardado notas: '
+                                         'rellena la tabla y pulsa «Usar estas notas».')
+    assert puente.llamadas == [] and not [p for p in t.pasos if p['tipo'] == 'herramienta']
+
+
+def test_sin_fuente_se_comporta_como_antes(tmp_path):
+    o, _ = orq(tmp_path, 'nota_admision', puente=PuenteLeerNotas())
+    assert eventos(o, 'x', notas_manuales=NOTAS_MANUALES)[-1]['resultado']['origen_notas'] == 'formulario'
+    o, _ = orq(tmp_path, 'nota_admision', puente=PuenteLeerNotas())
+    assert eventos(o, 'x')[-1]['resultado']['origen_notas'] == 'hoja'

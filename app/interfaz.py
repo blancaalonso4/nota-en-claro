@@ -23,6 +23,8 @@ from app.tabla_notas import ANCHOS_TABLA, FASES, PONDERACIONES, tabla_a_notas, t
 
 
 
+FUENTES_NOTAS = ['Hoja de Google', 'Simulación a mano']      # selector de la barra lateral: de dónde sale la nota que calcula la calculadora
+FUENTE_DE = {'Hoja de Google': 'hoja', 'Simulación a mano': 'formulario'}
 INSTRUCCIONES_HOJA = ('Ábrela con la cuenta de Google conectada, rellénala y luego pídeme «calcula mi nota de admisión».')
 
 
@@ -123,6 +125,9 @@ def barra_lateral(recursos):
             else:
                 st.error(r.mensaje)
         st.caption('Sin Google, rellena la tabla «Introducir mis notas a mano» de la página principal.')
+        st.radio('¿Con qué notas calculo?', FUENTES_NOTAS, index=0 if g['lista'] else 1, key='fuente_notas', horizontal=True)
+        st.caption('El plan de estudio y el informe usan siempre tu hoja de Google, porque actúan sobre tus datos reales. '
+                   'La simulación a mano sirve para probar escenarios.')
         st.divider()
         seccion_franja()
 
@@ -223,7 +228,8 @@ def atender(recursos, peticion: str):
     hueco = st.empty()
     parcial, resultado = '', None
     with st.spinner('Pensando... (en CPU puede tardar uno o dos minutos)'):
-        for ev in orq.atender(peticion, notas_manuales=ss.notas_manuales, contacto_manual=ss.contacto_manual, franja=ss.franja):
+        for ev in orq.atender(peticion, notas_manuales=ss.notas_manuales, contacto_manual=ss.contacto_manual, franja=ss.franja,
+                                fuente_notas=FUENTE_DE.get(ss.get('fuente_notas'))):
             if 'trozo' in ev:
                 parcial += ev['trozo']
                 hueco.markdown(parcial)       # texto crudo del modelo mientras llega; luego se sustituye por el validado

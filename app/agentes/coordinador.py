@@ -25,6 +25,7 @@ from .traza import Traza
 
 ORIGEN_NOTAS = {'hoja': 'He calculado tu nota con **tu hoja de Google «Mis notas»**.',
                 'formulario': 'He calculado tu nota con **las notas introducidas a mano**.'}
+SIN_NOTAS_A_MANO = ('Has elegido «Simulación a mano», pero aún no has guardado notas: rellena la tabla y pulsa «Usar estas notas».')
 INTENCIONES = ['normativa', 'nota_admision', 'plan_estudio', 'informe', 'correo_orientador', 'fuera_de_ambito']
 ESQUEMA = {'type': 'object',
            'properties': {'intencion': {'type': 'string', 'enum': INTENCIONES},
@@ -106,11 +107,12 @@ class Orquestador:
         self.zona = zona
 
     def atender(self, peticion: str, notas_manuales: dict | None = None, contacto_manual: dict | None = None,
-                franja: dict | None = None):
+                franja: dict | None = None, fuente_notas: str | None = None):
         """Generador de eventos para la interfaz:
         {'intencion': str}, {'trozo': str} (solo normativa), y al final {'resultado': dict} con 'intencion', 'texto' y los
         datos propios de cada trabajador (fuente, borrador, eventos...). `franja` (solo para el plan de estudio) son las horas
-        entre semana y de fin de semana en las que se permite estudiar."""
+        entre semana y de fin de semana en las que se permite estudiar. `fuente_notas` ('hoja' o 'formulario'; None = como antes:
+        las notas a mano si hay y, si no, la hoja) solo afecta a la calculadora: el plan y el informe leen siempre la hoja."""
         self.traza.nueva_peticion(peticion)
         d = self.coordinador.clasificar(peticion)
         if d.intencion is None:
@@ -122,7 +124,7 @@ class Orquestador:
         elif d.intencion == 'normativa':
             yield from self._normativa(peticion)
         elif d.intencion == 'nota_admision':
-            yield {'resultado': self._nota(notas_manuales)}
+            yield {'resultado': self._nota(notas_manuales, fuente_notas)}
         else:
             extra = {'contacto': self._contacto(contacto_manual)} if d.intencion == 'correo_orientador' else {}
             if d.intencion == 'plan_estudio' and franja is not None:
@@ -171,11 +173,15 @@ class Orquestador:
                                      segundos=r['segundos_generar'], abstiene=r['abstiene'])
                 yield {'resultado': {'intencion': 'normativa', 'texto': formatear(r), 'datos': r}}
 
-    def _nota(self, notas_manuales: dict | None) -> dict:
-        """Calculadora en Python. Notas del formulario manual o, si no hay, de la hoja «Mis notas» (sin modelo)."""
+    def _nota(self, notas_manuales: dict | None, fuente: str | None = None) -> dict:
+        """Calculadora en Python (sin modelo). `fuente` elige las notas: 'hoja' lee «Mis notas» aunque haya notas a mano guardadas;
+        'formulario' usa solo las de la tabla a mano (si aún no se han guardado, lo dice); None conserva el comportamiento de siempre
+        (las notas a mano si las hay y, si no, la hoja)."""
+        if fuente == 'formulario' and notas_manuales is None:
+            return {'intencion': 'nota_admision', 'error': True, 'texto': SIN_NOTAS_A_MANO}
         origen = 'formulario'
         datos = notas_manuales
-        if datos is None:
+        if fuente == 'hoja' or datos is None:
             origen = 'hoja'
             if self.puente is None:
                 return {'intencion': 'nota_admision', 'error': True, 'texto': 'No tengo tus notas: rellena el formulario «Introducir mis notas a mano» o crea tu hoja «Mis notas».'}

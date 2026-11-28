@@ -379,3 +379,64 @@ def test_un_rango_de_menos_de_una_hora_da_error_y_usa_el_de_por_defecto(app):
     at.chat_input[0].set_value('Hazme un plan de estudio').run()
     assert any('al menos 1 hora' in e.value for e in at.sidebar.error)
     assert AccionesPlan.franjas == [{'laborable': (16, 21), 'fin_de_semana': (10, 20)}]
+
+
+# --- selector de la fuente de notas (1.3) --------------------------------------------------------------------------------------
+
+class OrquestadorEspia:
+    """Orquestador falso que guarda con qué fuente de notas se le pide calcular."""
+    fuentes = []
+
+    def __init__(self, *a, **kw):
+        pass
+
+    def atender(self, peticion, notas_manuales=None, contacto_manual=None, franja=None, fuente_notas=None):
+        OrquestadorEspia.fuentes.append((fuente_notas, notas_manuales is not None))
+        yield {'resultado': {'intencion': 'nota_admision', 'texto': 'ok'}}
+
+
+def con_espia(app, monkeypatch):
+    OrquestadorEspia.fuentes = []
+    at = app('nota_admision')
+    monkeypatch.setattr(servicios, 'crear_orquestador', lambda rec, traza: OrquestadorEspia())
+    return at
+
+
+def test_el_selector_de_fuente_esta_visible_con_su_linea_explicativa_y_por_defecto_es_la_hoja(app):
+    at = app('nota_admision')
+    r = at.sidebar.radio(key='fuente_notas')
+    assert r.label == '¿Con qué notas calculo?' and r.options == ['Hoja de Google', 'Simulación a mano'] and r.value == 'Hoja de Google'
+    assert any('El plan de estudio y el informe usan siempre tu hoja de Google, porque actúan sobre tus datos reales. '
+               'La simulación a mano sirve para probar escenarios.' in c.value for c in at.sidebar.caption)
+
+
+def test_sin_google_el_selector_empieza_en_simulacion_a_mano(app, monkeypatch):
+    sin_google(monkeypatch)
+    at = app('nota_admision')
+    assert at.sidebar.radio(key='fuente_notas').value == 'Simulación a mano'
+
+
+def test_la_fuente_elegida_llega_al_orquestador(app, monkeypatch):
+    at = con_espia(app, monkeypatch)
+    at.chat_input[0].set_value('calcula mi nota').run()
+    at.sidebar.radio(key='fuente_notas').set_value('Simulación a mano').run()
+    at.chat_input[0].set_value('calcula mi nota otra vez').run()
+    assert not at.exception
+    assert [f for f, _ in OrquestadorEspia.fuentes] == ['hoja', 'formulario']
+
+
+def test_con_notas_a_mano_guardadas_y_fuente_hoja_se_lee_la_hoja(app, monkeypatch):
+    at = app('nota_admision')
+    at.session_state['notas_manuales'] = {'nota_media_bachillerato': 8.5, 'materias': []}
+    monkeypatch.setattr(servicios, 'crear_orquestador', lambda rec, traza: OrquestadorEspia())
+    OrquestadorEspia.fuentes = []
+    at.chat_input[0].set_value('calcula mi nota').run()
+    assert OrquestadorEspia.fuentes == [('hoja', True)]       # las notas a mano están guardadas, pero se pide la hoja
+
+
+def test_simulacion_a_mano_sin_notas_guardadas_lo_dice_de_punta_a_punta(app, monkeypatch):
+    at = app('nota_admision')
+    at.sidebar.radio(key='fuente_notas').set_value('Simulación a mano').run()
+    at.chat_input[0].set_value('calcula mi nota de admisión').run()
+    assert not at.exception
+    assert any('Has elegido «Simulación a mano», pero aún no has guardado notas' in t for t in textos(at))

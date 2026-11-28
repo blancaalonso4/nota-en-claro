@@ -232,7 +232,11 @@ def test_las_demas_acciones_no_leen_el_contacto(tmp_path):
 class AccionesPlan:
     """El agente de acciones que solo propone: devuelve `plan_propuesto` y no ha escrito nada."""
 
-    def ejecutar(self, intencion, peticion, dias, contacto=None):
+    def __init__(self):
+        self.franjas = []
+
+    def ejecutar(self, intencion, peticion, dias, contacto=None, franja=None):
+        self.franjas.append(franja)
         propuesta = [{'titulo': 'Estudio: Física', 'inicio': '2026-12-02T16:00:00+01:00', 'fin': '2026-12-02T17:30:00+01:00'}]
         return NS(ok=True, texto='Te propongo 1 sesiones:\n- miércoles 2 dic 16:00–17:30 · Estudio: Física', error='', borrador=None,
                   eventos=[], informe=None, plan_propuesto=propuesta, huecos=[{'id': 1}], dias=7)
@@ -274,3 +278,27 @@ def test_los_falsos_sin_plan_propuesto_siguen_funcionando(tmp_path):
     o, _ = orq(tmp_path, 'plan_estudio', puente=PuentePlan(existentes=3))       # AccionesFalso no tiene plan_propuesto
     r = eventos(o)[-1]['resultado']
     assert r['texto'] == 'hecho' and 'plan_pendiente' not in r
+
+
+# --- franja de estudio: llega al agente solo en el plan (1.2) ----------------------------------------------------------------
+
+FRANJA = {'laborable': (16, 21), 'fin_de_semana': (10, 20)}
+
+
+def test_la_franja_llega_al_agente_del_plan_y_a_la_propuesta_pendiente(tmp_path):
+    acciones = AccionesPlan()
+    o, _ = orq(tmp_path, 'plan_estudio', acciones=acciones, puente=PuentePlan(existentes=6))
+    r = eventos(o, franja=FRANJA)[-1]['resultado']
+    assert acciones.franjas == [FRANJA] and r['plan_pendiente']['franja'] == FRANJA
+
+
+def test_sin_franja_el_agente_no_recibe_el_argumento(tmp_path):
+    acciones = AccionesPlan()
+    o, _ = orq(tmp_path, 'plan_estudio', acciones=acciones, puente=PuentePlan(existentes=0))
+    eventos(o)
+    assert acciones.franjas == [None]
+
+
+def test_la_franja_no_se_pasa_a_otras_acciones(tmp_path):
+    o, _ = orq(tmp_path, 'informe')           # AccionesFalso.ejecutar no acepta `franja`: si se pasara, fallaría
+    assert eventos(o, franja=FRANJA)[-1]['resultado']['texto'] == 'hecho'

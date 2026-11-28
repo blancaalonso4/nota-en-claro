@@ -370,3 +370,68 @@ def test_el_modelo_no_puede_llamar_a_aplicar_plan_estudio(tmp_path):
     a, _ = agente(tmp_path, cliente, puente)
     r = a.ejecutar('plan_estudio', 'plan')
     assert r.plan_propuesto == [] and 'aplicar_plan_estudio' not in [n for n, _ in puente.llamadas]
+
+
+# --- franja de estudio y una sesión por asignatura al día (1.2) -------------------------------------------------------------
+
+FRANJA = {'laborable': (16, 21), 'fin_de_semana': (10, 20)}
+
+
+def test_el_prompt_del_plan_dice_una_sesion_de_cada_asignatura_al_dia():
+    assert 'una sesión de cada asignatura al día' in ac.SISTEMA['plan_estudio']
+
+
+def test_la_franja_se_inyecta_en_huecos_libres_y_el_modelo_no_la_ve(tmp_path):
+    cliente = OllamaGuionizado(respuesta(llamada('leer_notas'), llamada('huecos_libres', desde='2026-12-01', hasta='2026-12-08')),
+                               respuesta(llamada('planificar_sesiones', sesiones=[SESION])))
+    puente = PuenteFalso({'leer_notas': ok(NOTAS), 'huecos_libres': ok(HUECOS)})
+    a, _ = agente(tmp_path, cliente, puente)
+    r = a.ejecutar('plan_estudio', 'plan', franja=FRANJA)
+    assert r.ok and len(r.plan_propuesto) == 1
+    args = dict(puente.llamadas)['huecos_libres']
+    assert args == {'desde': '2026-12-01', 'hasta': '2026-12-08', 'hora_inicio': 16, 'hora_fin': 21, 'hora_inicio_finde': 10, 'hora_fin_finde': 20}
+    # el modelo no recibe las horas ni en el prompt ni en lo que se le devuelve
+    assert not any('hora_inicio' in str(m.get('content', '')) for rec in cliente.recibido for m in rec['messages'])
+
+
+def test_sin_franja_huecos_libres_no_recibe_horas(tmp_path):
+    cliente = OllamaGuionizado(respuesta(llamada('leer_notas'), llamada('huecos_libres', desde='2026-12-01', hasta='2026-12-08')),
+                               respuesta(llamada('planificar_sesiones', sesiones=[SESION])))
+    puente = PuenteFalso({'leer_notas': ok(NOTAS), 'huecos_libres': ok(HUECOS)})
+    a, _ = agente(tmp_path, cliente, puente)
+    a.ejecutar('plan_estudio', 'plan')
+    assert dict(puente.llamadas)['huecos_libres'] == {'desde': '2026-12-01', 'hasta': '2026-12-08'}
+
+
+def test_si_el_modelo_pone_las_horas_de_la_franja_se_rechaza(tmp_path):
+    cliente = OllamaGuionizado(respuesta(llamada('leer_notas'), llamada('huecos_libres', desde='2026-12-01', hasta='2026-12-08',
+                                                                        hora_inicio=0, hora_fin=24, hora_inicio_finde=0, hora_fin_finde=24)),
+                               respuesta(texto='no puedo'))
+    puente = PuenteFalso({'leer_notas': ok(NOTAS), 'huecos_libres': ok(HUECOS)})
+    a, traza = agente(tmp_path, cliente, puente)
+    a.ejecutar('plan_estudio', 'plan', franja=FRANJA)
+    assert 'huecos_libres' not in [n for n, _ in puente.llamadas]
+    assert any(p['tipo'] == 'verificador' and p['fallo'] and 'argumentos no permitidos' in p['error'] for p in traza.pasos)
+
+
+def test_una_asignatura_repetida_el_mismo_dia_vuelve_al_modelo_y_la_segunda_propuesta_pasa(tmp_path):
+    repetida = [{'hueco': 1, 'asignatura': 'Física', 'minutos': 60}, {'hueco': 1, 'asignatura': 'Física', 'minutos': 60}]
+    buena = [{'hueco': 1, 'asignatura': 'Física', 'minutos': 60}, {'hueco': 2, 'asignatura': 'Física', 'minutos': 60}]
+    cliente = OllamaGuionizado(respuesta(llamada('leer_notas'), llamada('huecos_libres', desde='2026-12-01', hasta='2026-12-08')),
+                               respuesta(llamada('planificar_sesiones', sesiones=repetida)),
+                               respuesta(llamada('planificar_sesiones', sesiones=buena)))
+    puente = PuenteFalso({'leer_notas': ok(NOTAS), 'huecos_libres': ok(HUECOS)})
+    a, traza = agente(tmp_path, cliente, puente)
+    r = a.ejecutar('plan_estudio', 'plan')       # sin franja: la regla de una por asignatura y día vale siempre
+    assert r.ok and r.vueltas == 3 and [e['inicio'][:10] for e in r.plan_propuesto] == ['2026-12-02', '2026-12-03']
+    fallos = [p for p in traza.pasos if p['tipo'] == 'verificador' and p['fallo']]
+    assert len(fallos) == 1 and 'ya hay una sesión de Física el miércoles 2 dic; como máximo una por asignatura al día' in fallos[0]['error']
+    assert any('como máximo una por asignatura al día' in m['content'] for m in cliente.recibido[2]['messages'] if m['role'] == 'tool')
+
+
+def test_la_franja_solo_se_usa_en_el_plan(tmp_path):
+    cliente = OllamaGuionizado(respuesta(llamada('leer_notas')), respuesta(llamada('guardar_informe', titulo='Informe', contenido='Texto')))
+    puente = PuenteFalso({'leer_notas': ok(NOTAS), 'guardar_informe': ok({'id': 'I1', 'url': 'u'})})
+    a, _ = agente(tmp_path, cliente, puente)
+    assert a.ejecutar('informe', 'informe', franja=FRANJA).ok
+    assert 'hora_inicio' not in str(puente.llamadas)

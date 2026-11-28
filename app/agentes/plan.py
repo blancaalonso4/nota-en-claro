@@ -11,6 +11,8 @@ from datetime import datetime, timedelta
 
 DURACIONES = (60, 90, 120)
 MAX_SESIONES = 6
+# Franja de estudio por defecto (horas enteras, sin pausas): las horas de instituto no están en el calendario, así que con 8-22 el plan caía en clase.
+FRANJA_POR_DEFECTO = {'laborable': (16, 21), 'fin_de_semana': (10, 20)}
 PREFIJO_TITULO = 'Estudio: '
 DIAS_ES = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo']
 MESES_ES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']

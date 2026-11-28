@@ -314,3 +314,44 @@ def test_crea_el_calendario_de_la_app_si_no_existe_y_aplica_el_plan():
     orden = plan_con(api, [])
     error, r = llamar_herramienta(mcp, 'aplicar_plan_estudio', {'eventos': [EV1]})
     assert not error and r['calendario_id'] == 'NUEVO' and orden == [('insert', 'NUEVO')]
+
+
+# --- franja de estudio: entre semana y fin de semana (1.2) ------------------------------------------------------------------
+
+FRANJA = {'inicio_dia': 16, 'fin_dia': 21, 'inicio_finde': 10, 'fin_finde': 20}
+
+
+def test_calcular_huecos_con_franja_distinta_entre_semana_y_en_fin_de_semana():
+    # 4 dic = viernes, 5 dic = sábado, 6 dic = domingo (2026)
+    h = mcp_calendar.calcular_huecos([], iso(4, 0), iso(6, 23, 59), AHORA, 'Europe/Madrid', **FRANJA)
+    assert [(x['dia'], x['inicio_hora'], x['fin_hora']) for x in h] == [
+        ('viernes 4 dic', '16:00', '21:00'), ('sábado 5 dic', '10:00', '20:00'), ('domingo 6 dic', '10:00', '20:00')]
+
+
+def test_sin_franja_de_fin_de_semana_se_usa_la_misma_que_entre_semana():
+    h = mcp_calendar.calcular_huecos([], iso(5, 0), iso(5, 23, 59), AHORA, 'Europe/Madrid', inicio_dia=16, fin_dia=21)
+    assert [(x['inicio_hora'], x['fin_hora']) for x in h] == [('16:00', '21:00')]
+
+
+def test_huecos_libres_aplica_la_franja_que_le_pasa_el_programa():
+    mcp, api, _ = servidor()
+    api.cal.freebusy.return_value.query.return_value.execute.return_value = {'calendars': {'primary': {'busy': []}}}
+    error, r = llamar_herramienta(mcp, 'huecos_libres', {'desde': '2026-12-04', 'hasta': '2026-12-06T23:59:00',
+                                                         'hora_inicio': 16, 'hora_fin': 21, 'hora_inicio_finde': 10, 'hora_fin_finde': 20})
+    assert not error
+    assert [(x['dia'], x['inicio_hora'], x['fin_hora']) for x in r['huecos']] == [
+        ('viernes 4 dic', '16:00', '21:00'), ('sábado 5 dic', '10:00', '20:00'), ('domingo 6 dic', '10:00', '20:00')]
+
+
+def test_huecos_libres_sin_franja_sigue_siendo_de_8_a_22():
+    mcp, api, _ = servidor()
+    api.cal.freebusy.return_value.query.return_value.execute.return_value = {'calendars': {'primary': {'busy': []}}}
+    error, r = llamar_herramienta(mcp, 'huecos_libres', {'desde': '2026-12-05', 'hasta': '2026-12-05T23:59:00'})
+    assert not error and [(x['inicio_hora'], x['fin_hora']) for x in r['huecos']] == [('08:00', '22:00')]
+
+
+def test_huecos_libres_rechaza_una_franja_absurda():
+    mcp, api, _ = servidor()
+    for extra in ({'hora_inicio': 21, 'hora_fin': 16}, {'hora_inicio': 30, 'hora_fin': 31}):
+        error, texto = llamar_herramienta(mcp, 'huecos_libres', {'desde': '2026-12-04', 'hasta': '2026-12-05', **extra})
+        assert error and 'franja de estudio' in texto

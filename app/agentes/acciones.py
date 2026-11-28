@@ -39,7 +39,7 @@ SISTEMA = {
                      'el número del hueco, la asignatura y los minutos (60, 90 o 120). NO escribas fechas ni horas: las calcula el programa. '
                      'Crea TODAS las sesiones sugeridas: puedes poner varias en el mismo hueco si caben (se colocan una detrás de otra; '
                      'un hueco de 4 horas admite dos de 120 minutos). Solo quita alguna si no cabe en ningún hueco; '
-                     'nunca añadas ni superes 6. No escribas el plan en texto. '
+                     'nunca añadas ni superes 6. Como máximo una sesión de cada asignatura al día. No escribas el plan en texto. '
                      'Si faltan notas o no hay huecos, no crees nada y explícalo en una frase. ' + AVISO_DATOS),
     'informe': ('Eres el asistente de Nota en Claro. Lee las notas del estudiante y guarda un informe breve (asignaturas '
                 'más flojas y más fuertes, y una recomendación) con guardar_informe. Si faltan notas, no guardes nada y '
@@ -51,7 +51,8 @@ SISTEMA = {
 }
 RECORDATORIO_EVENTOS = ('\nAhora llama a planificar_sesiones con las sesiones: hueco (número), asignatura y minutos (60, 90 o 120). '
                         'No escribas fechas ni horas ni el plan en texto.')
-# Argumentos que el programa añade con el correo que escribió el estudiante (el modelo no los ve): herramienta -> argumento
+# Argumentos que el programa añade (el modelo no los ve ni puede proponerlos): el correo que escribió el estudiante y, en
+# huecos_libres, las cuatro horas de su franja de estudio. `_inyectados` devuelve los de cada herramienta.
 CORREO_INYECTADO = {'crear_borrador': 'destinatario', 'leer_correos_orientador': 'remitente'}
 ESCRITURAS = {'crear_eventos_estudio', 'planificar_sesiones', 'guardar_informe', 'crear_borrador'}
 
@@ -112,6 +113,7 @@ class AgenteAcciones:
         self._contacto = self.defecto
         self.cliente = cliente or ollama.Client()
         self.zona, self.max_vueltas = zona, max_vueltas
+        self._franja = None          # franja de estudio de la ejecución en curso (la pasa `ejecutar`)
         self._ahora = ahora_fn or (lambda: datetime.now(ZoneInfo(zona)))
 
     def _opciones(self) -> dict:
@@ -121,10 +123,21 @@ class AgenteAcciones:
             o['num_thread'] = c.num_thread
         return o
 
-    def ejecutar(self, intencion: str, peticion: str, dias: int = 7, contacto: Contacto | None = None) -> ResultadoAcciones:
+    def _inyectados(self, nombre: str) -> dict:
+        """Argumentos que añade el programa a la llamada del modelo (vacío si la herramienta no lleva ninguno)."""
+        if nombre in CORREO_INYECTADO:
+            return {CORREO_INYECTADO[nombre]: self._contacto.correo_orientador}
+        if nombre == 'huecos_libres' and self._franja:
+            (i, f), (ifi, ffi) = self._franja['laborable'], self._franja['fin_de_semana']
+            return {'hora_inicio': i, 'hora_fin': f, 'hora_inicio_finde': ifi, 'hora_fin_finde': ffi}
+        return {}
+
+    def ejecutar(self, intencion: str, peticion: str, dias: int = 7, contacto: Contacto | None = None,
+                 franja: dict | None = None) -> ResultadoAcciones:
         if intencion not in SISTEMA:
             return ResultadoAcciones(error=f'La intención «{intencion}» no es de acciones.')
         self._contacto = (contacto or Contacto()).con_respaldo(self.defecto)
+        self._franja = franja if intencion == 'plan_estudio' else None
         if intencion == 'correo_orientador' and not self._contacto.correo_ok:
             # sin el correo que escribe el estudiante no se hace nada (ni se llama al modelo): se le pide que lo rellene
             return ResultadoAcciones(error=MENSAJE_FALTA_CORREO)
@@ -202,7 +215,8 @@ class AgenteAcciones:
                                      error='; '.join(errores), argumentos=resumen_argumentos(args))
                 return 'ERROR en las sesiones: ' + '; '.join(errores) + '. Corrige la llamada.', '', False
             nombre, args = 'crear_eventos_estudio', {'eventos': eventos}
-            v = verificar(nombre, args, ahora=self._ahora_fija, zona=self.zona, huecos=self._huecos, dias=self._dias)
+            v = verificar(nombre, args, ahora=self._ahora_fija, zona=self.zona, huecos=self._huecos, dias=self._dias,
+                          franja=self._franja)
             if not v.ok:
                 self.traza.registrar('verificador', 'acciones', herramienta=nombre, permiso=permiso, fallo=True, error=str(v),
                                      argumentos=resumen_argumentos(args))
@@ -220,10 +234,11 @@ class AgenteAcciones:
                                  argumentos=resumen_argumentos(args))
             return f'ERROR en los argumentos: {v}. Corrige la llamada.', '', False
         args_traza = args
-        if nombre in CORREO_INYECTADO:
-            # el destinatario (o el remitente que se busca) lo pone el programa con el correo del estudiante; segunda comprobación
-            args = args | {CORREO_INYECTADO[nombre]: correo}
-            v = verificar(nombre, args, orientador=correo, interno=True)
+        inyectados = self._inyectados(nombre)
+        if inyectados:
+            # el destinatario (o el remitente) con el correo del estudiante y la franja de estudio los pone el programa; segunda comprobación
+            args = args | inyectados
+            v = verificar(nombre, args, orientador=correo, interno=True, ahora=self._ahora_fija, zona=self.zona)
             if not v.ok:
                 self.traza.registrar('verificador', 'acciones', herramienta=nombre, permiso=permiso, fallo=True, error=str(v),
                                      argumentos=resumen_argumentos(args_traza))

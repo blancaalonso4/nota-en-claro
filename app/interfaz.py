@@ -39,6 +39,7 @@ def iniciar_sesion():
         ss.borrador = None        # borrador pendiente de confirmar
         ss.plan_pendiente = None  # plan propuesto que sustituiría al que ya hay en el calendario (espera confirmación)
         ss.notas_manuales = None
+        ss.franja = dict(plan.FRANJA_POR_DEFECTO)   # horas de estudio (solo esta sesión del navegador, no se guarda)
         ss.contacto_manual = None   # nombre del estudiante, del orientador y correo del orientador (alternativa a la hoja de Drive)
 
 
@@ -122,6 +123,24 @@ def barra_lateral(recursos):
             else:
                 st.error(r.mensaje)
         st.caption('Sin Google, rellena la tabla «Introducir mis notas a mano» de la página principal.')
+        st.divider()
+        seccion_franja()
+
+
+def seccion_franja():
+    """Barra lateral «Tu horario de estudio»: dos sliders de rango (horas enteras). Si un rango es de menos de 1 h, se usa el de por defecto."""
+    ss, d = st.session_state, plan.FRANJA_POR_DEFECTO
+    st.subheader('Tu horario de estudio')
+    st.caption('El plan solo pone sesiones dentro de estas horas.')
+    semana = st.slider('Entre semana', 7, 23, d['laborable'], step=1, format='%d:00', key='franja_laborable')
+    finde = st.slider('Fin de semana', 7, 23, d['fin_de_semana'], step=1, format='%d:00', key='franja_finde')
+    franja = {}
+    for clave, rango, nombre in (('laborable', semana, 'entre semana'), ('fin_de_semana', finde, 'el fin de semana')):
+        if rango[1] - rango[0] < 1:
+            st.error(f'El horario de {nombre} debe durar al menos 1 hora: uso el de por defecto ({d[clave][0]}:00-{d[clave][1]}:00).')
+            rango = d[clave]
+        franja[clave] = (int(rango[0]), int(rango[1]))
+    ss.franja = franja
 
 
 def tarjeta_borrador(recursos):
@@ -204,7 +223,7 @@ def atender(recursos, peticion: str):
     hueco = st.empty()
     parcial, resultado = '', None
     with st.spinner('Pensando... (en CPU puede tardar uno o dos minutos)'):
-        for ev in orq.atender(peticion, notas_manuales=ss.notas_manuales, contacto_manual=ss.contacto_manual):
+        for ev in orq.atender(peticion, notas_manuales=ss.notas_manuales, contacto_manual=ss.contacto_manual, franja=ss.franja):
             if 'trozo' in ev:
                 parcial += ev['trozo']
                 hueco.markdown(parcial)       # texto crudo del modelo mientras llega; luego se sustituye por el validado

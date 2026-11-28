@@ -63,3 +63,18 @@ Resultado: `docs/plan_mejoras_28nov.md` (fases 1A, 1B y 2). Cada fase la ejecuta
 
 ## 2026-11-28 · Sesión 7 · ejecución de la fase 1A
 > Lee CLAUDE.md y docs/plan_mejoras_28nov.md. Ejecuta SOLO la FASE 1A (puntos 1.0 y 1.1), tal como la describe el plan. Las «Decisiones del equipo (28-11)» del final ya están tomadas: no las vuelvas a preguntar. Un commit por punto, comprobando git status antes de cada uno; sin push; no ejecutar nada contra Google real; antes de cada commit, todos los tests en verde con `.\.venv\Scripts\python.exe -m pytest -q`. Si algo del plan no encaja con el código real, parar y explicarlo antes de improvisar.
+
+## 2026-11-28 · Sesión 7 · 1A-fix y ejecución de la fase 1B
+> Lee CLAUDE.md y docs/plan_mejoras_28nov.md. La fase 1A ya está hecha y probada con Google real: el plan sustituye al anterior, borró los 13 eventos del calendario de la app, el calendario personal no se tocó y no hizo falta reautorizar.
+>
+> PRIMERO, dos arreglos de la 1A detectados en la prueba manual (un commit «1A-fix», con sus tests):
+> 1. Doble pulsación: pulsé «Sustituir mi plan» dos veces mientras tardaba (23 s) y la traza muestra DOS pasos «interfaz · aplicar_plan_estudio · confirmar»: la misma propuesta se aplicó dos veces. Haz que cada propuesta se aplique exactamente una vez aunque se pulse varias veces: sacar la propuesta de ss.plan_pendiente antes de llamar a aplicar, no hacer nada si ya no hay propuesta pendiente, y mostrar un indicador de «Aplicando tu plan…» mientras trabaja. Test (dos pulsaciones → una sola llamada a aplicar_plan).
+> 2. Traza visible: los campos nuevos de aplicar_plan_estudio (existentes, borrados, no_borrados, creados, calendario, calendario_id, confirmado_por_usuario, cancelado) se guardan pero la tabla de la traza no los muestra. Haz que se vean (columna «detalle», sin títulos ni fechas) sin romper los tests, y que las celdas vacías no muestren «None».
+>
+> DESPUÉS, ejecuta la FASE 1B (puntos 1.2 a 1.5) tal como la describe el plan. Las «Decisiones del equipo (28-11)» ya están tomadas. Reglas: un commit por punto, comprobando git status; sin push; si algo del plan no encaja con el código real, parar y explicarlo antes de improvisar; no tocar Google real; sí se puede ejecutar `eval/escenarios_acciones.py a b c` (modelo real, Google simulado) para medir el cambio del prompt antes y después; tests en verde antes de cada commit.
+
+### Cambio de prompt del agente de acciones (punto 1.2)
+- **Dónde:** `SISTEMA['plan_estudio']` en `app/agentes/acciones.py`.
+- **Antes:** «… nunca añadas ni superes 6. No escribas el plan en texto. …»
+- **Después:** «… nunca añadas ni superes 6. Como máximo una sesión de cada asignatura al día. No escribas el plan en texto. …»
+- **Medida (modelo real, Google simulado, seed 42):** ver `docs/decisiones.md` (entrada «Fase 1B (punto 1.2)») y `eval/salidas/escenarios_acciones_antes_1b.md`, `escenarios_acciones_sin_frase_1b.md` y `escenarios_acciones.md`. En resumen: la regla del verificador quita las sesiones repetidas el mismo día (1 → 0 en los escenarios a y b); la frase sola no mejoró la medida (en b, un rechazo más).

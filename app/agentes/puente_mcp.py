@@ -154,9 +154,9 @@ class PuenteMCP:
                      confirmado: bool = False, ahora=None) -> ResultadoLlamada:
         """Sustituye el plan de estudio. Solo se llega aquí desde Python (orquestador o botón de la interfaz): el modelo no
         recibe esta herramienta y `llamar` la rechaza. Verifica la propuesta con la hora actual (si ya ha empezado, se
-        rechaza) y el servidor no borra nada sin `confirmado=True` cuando ya hay eventos. `franja` se usará en la fase 1B."""
+        rechaza) y el servidor no borra nada sin `confirmado=True` cuando ya hay eventos. Si hay `franja`, cada sesión debe caer dentro."""
         args = {'eventos': eventos}
-        v = verificar('aplicar_plan_estudio', args, ahora=ahora, zona=zona, huecos=huecos, dias=dias)
+        v = verificar('aplicar_plan_estudio', args, ahora=ahora, zona=zona, huecos=huecos, dias=dias, franja=franja)
         if not v.ok:
             return ResultadoLlamada(False, mensaje=f'La propuesta ya no es válida: {v}. Pídeme el plan otra vez.')
         return self._llamar('aplicar_plan_estudio', args | {'confirmado': confirmado})
@@ -194,7 +194,7 @@ class PuenteMCP:
 
 
 # Campos que añade el programa con los datos del estudiante: el modelo ni los ve ni puede proponerlos.
-OCULTOS_AL_MODELO = ('destinatario', 'remitente')
+OCULTOS_AL_MODELO = ('destinatario', 'remitente', 'hora_inicio', 'hora_fin', 'hora_inicio_finde', 'hora_fin_finde')
 
 
 def _ocultar(esquema: dict) -> dict:

@@ -49,7 +49,10 @@ class AccionesFalso:
 class AccionesPlan:
     """Agente que solo propone el plan (no escribe nada en el calendario)."""
 
-    def ejecutar(self, intencion, peticion, dias, contacto=None):
+    franjas = []     # franja recibida en cada llamada
+
+    def ejecutar(self, intencion, peticion, dias, contacto=None, franja=None):
+        AccionesPlan.franjas.append(franja)
         propuesta = [{'titulo': 'Estudio: Física', 'inicio': '2026-12-02T16:00:00+01:00', 'fin': '2026-12-02T17:30:00+01:00'}]
         return NS(ok=True, texto='Te propongo 1 sesiones:\n- miércoles 2 dic 16:00–17:30 · Estudio: Física', error='',
                   borrador=None, eventos=[], informe=None, plan_propuesto=propuesta, huecos=[], dias=7)
@@ -346,3 +349,33 @@ def test_cancelar_deja_cancelado_en_el_detalle_de_la_traza(app):
     at = pedir_plan(app, existentes=6)
     next(b for b in at.button if b.label == 'Cancelar').click().run()
     assert any('cancelado=sí' in d for d in at.dataframe[-1].value['detalle'])
+
+
+# --- tu horario de estudio (1.2) ---------------------------------------------------------------------------------------------
+
+def test_la_franja_por_defecto_llega_al_orquestador(app):
+    AccionesPlan.franjas.clear()
+    at = pedir_plan(app, existentes=0)
+    assert [s.label for s in at.sidebar.slider] == ['Entre semana', 'Fin de semana']
+    assert [s.value for s in at.sidebar.slider] == [(16, 21), (10, 20)]
+    assert AccionesPlan.franjas == [{'laborable': (16, 21), 'fin_de_semana': (10, 20)}]
+
+
+def test_la_franja_cambiada_llega_al_orquestador_y_a_la_propuesta_pendiente(app):
+    AccionesPlan.franjas.clear()
+    app.puente.existentes = 6
+    at = app('plan_estudio', acciones=AccionesPlan())
+    next(s for s in at.sidebar.slider if s.label == 'Entre semana').set_range(18, 20)
+    at.chat_input[0].set_value('Hazme un plan de estudio').run()
+    assert not at.exception
+    assert AccionesPlan.franjas == [{'laborable': (18, 20), 'fin_de_semana': (10, 20)}]
+    assert at.session_state.plan_pendiente['franja'] == {'laborable': (18, 20), 'fin_de_semana': (10, 20)}
+
+
+def test_un_rango_de_menos_de_una_hora_da_error_y_usa_el_de_por_defecto(app):
+    AccionesPlan.franjas.clear()
+    at = app('plan_estudio', acciones=AccionesPlan())
+    next(s for s in at.sidebar.slider if s.label == 'Fin de semana').set_range(12, 12)
+    at.chat_input[0].set_value('Hazme un plan de estudio').run()
+    assert any('al menos 1 hora' in e.value for e in at.sidebar.error)
+    assert AccionesPlan.franjas == [{'laborable': (16, 21), 'fin_de_semana': (10, 20)}]

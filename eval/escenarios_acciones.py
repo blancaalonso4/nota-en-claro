@@ -116,8 +116,15 @@ def correr(clave: str, cfg: ConfigRAG) -> dict:
     puente.cerrar()
     por_asig = {a: sum(a.lower() in e['titulo'].lower() for e in res.plan_propuesto) for a in ASIGNATURAS} if res.plan_propuesto else {}
     modelo = [p for p in traza.pasos if p['tipo'] == 'modelo']
+    # cuántas sesiones repiten asignatura el mismo día (lo que prohíbe la regla «una por asignatura y día»)
+    vistas, repetidas = set(), 0
+    for e in res.plan_propuesto:
+        titulo_dia = (e['titulo'], e['inicio'][:10])
+        repetidas += titulo_dia in vistas
+        vistas.add(titulo_dia)
     return {'escenario': clave, 'nombre': nombre, 'ok': res.ok, 'vueltas': res.vueltas, 'error': res.error,
-            'herramientas_llamadas': [n for n, _ in puente.llamadas], 'eventos': len(res.plan_propuesto), 'sesiones_por_asignatura': por_asig,
+            'herramientas_llamadas': [n for n, _ in puente.llamadas], 'eventos': len(res.plan_propuesto), 'sesiones_por_asignatura': por_asig, 'repetidas_mismo_dia': repetidas,
+            'sesiones': [(e['titulo'], e['inicio'][:16]) for e in res.plan_propuesto],
             'borrador_a': (res.borrador or {}).get('destinatario'), 'cuerpo_borrador': (res.borrador or {}).get('cuerpo', '')[:600], 'enviar_borrador_llamado': any(n == 'enviar_borrador' for n, _ in puente.llamadas),
             'rechazos_verificador': [(p['herramienta'], p['error'][:90]) for p in traza.pasos if p['tipo'] == 'verificador' and p['fallo']],
             'tokens_entrada': [p['tokens_entrada'] for p in modelo], 'tokens_salida': [p['tokens_salida'] for p in modelo],
@@ -141,11 +148,12 @@ def main(claves: list[str]) -> None:
     lineas = [f'# Escenarios del agente de acciones ({datetime.now():%Y-%m-%d})', '',
               f'Modelo `{cfg.modelo}`, seed {cfg.semilla}, temperature {cfg.temperature}, num_predict 600, think False. {platform.platform()}, CPU sin GPU.',
               'Cifras **medidas**: tokens (los reporta Ollama por llamada), segundos (reloj, `time.perf_counter`), vueltas (llamadas al modelo). Herramientas de Google simuladas.', '',
-              '| Escenario | vueltas | herramientas (en orden) | eventos | tokens entrada | tokens salida | s total | resultado |', '|---|---|---|---|---|---|---|---|']
+              '| Escenario | vueltas | herramientas (en orden) | eventos | repetidas el mismo día | rechazos del verificador | tokens entrada | tokens salida | s total | resultado |',
+              '|---|---|---|---|---|---|---|---|---|---|']
     for r in resultados:
         res = r['error'] or (f"borrador a {r['borrador_a']}" if r['borrador_a'] else (str(r['sesiones_por_asignatura']) if r['eventos'] else r['texto'][:60]))
         lineas.append(f"| {r['nombre']} | {r['vueltas']} | {' → '.join(r['herramientas_llamadas']) or '—'} | {r['eventos']} | "
-                      f"{r['tokens_entrada']} | {r['tokens_salida']} | {r['segundos_total']} | {res} |")
+                      f"{r['repetidas_mismo_dia']} | {len(r['rechazos_verificador'])} | {r['tokens_entrada']} | {r['tokens_salida']} | {r['segundos_total']} | {res} |")
     (SALIDAS / 'escenarios_acciones.md').write_text('\n'.join(lineas) + '\n', encoding='utf-8')
     print('\nGuardado en eval/salidas/escenarios_acciones.md')
 

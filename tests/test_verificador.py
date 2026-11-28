@@ -237,3 +237,85 @@ def test_correo_valido():
         assert correo_valido(ok), ok
     for mal in ('', 'a@b', 'a b@c.es', 'a@b.es,c@d.es', 'a@b.es\nBcc: x@y.es', '<a@b.es>', 'Marta <a@b.es>', 'a@b.es;c@d.es', None, 3, 'a@' + 'b' * 120 + '.es'):
         assert not correo_valido(mal), mal
+
+
+# --- una sesión por asignatura y día, y franja de estudio (1.2) -------------------------------------------------------------
+
+HUECOS_SEMANA = [{'inicio': f'2026-12-0{d}T08:00:00+01:00', 'fin': f'2026-12-0{d}T23:00:00+01:00'} for d in (2, 3, 5)]
+FRANJA = {'laborable': (16, 21), 'fin_de_semana': (10, 20)}
+
+
+def semana(lista, **kw):
+    return eventos(lista, huecos=HUECOS_SEMANA, **kw)
+
+
+def sesion(dia, ini, fin, asignatura):
+    return ev(f'2026-12-0{dia}T{ini}:00+01:00', f'2026-12-0{dia}T{fin}:00+01:00', f'Estudio: {asignatura}')
+
+
+def test_dos_sesiones_de_la_misma_asignatura_el_mismo_dia_se_rechazan():
+    r = semana([sesion(2, '16:00', '17:00', 'Física'), sesion(2, '18:00', '19:00', 'Historia'), sesion(2, '19:00', '20:00', 'física')])
+    assert not r.ok
+    assert str(r) == 'evento 3: ya hay una sesión de física el miércoles 2 dic; como máximo una por asignatura al día'
+
+
+def test_la_misma_asignatura_otro_dia_si_vale():
+    assert semana([sesion(2, '16:00', '17:00', 'Física'), sesion(3, '16:00', '17:00', 'Física')]).ok
+
+
+def test_dos_asignaturas_distintas_el_mismo_dia_si_valen():
+    assert semana([sesion(2, '16:00', '17:00', 'Física'), sesion(2, '17:00', '18:00', 'Historia')]).ok
+
+
+def test_una_por_asignatura_y_dia_tambien_vale_para_aplicar_plan_estudio():
+    r = v('aplicar_plan_estudio', {'eventos': [sesion(2, '16:00', '17:00', 'Física'), sesion(2, '18:00', '19:00', 'Física')]}, huecos=HUECOS_SEMANA)
+    assert not r.ok and 'como máximo una por asignatura al día' in str(r)
+
+
+def test_la_asignatura_se_compara_sin_tildes_ni_mayusculas():
+    r = semana([sesion(2, '16:00', '17:00', 'Matemáticas II'), sesion(2, '18:00', '19:00', 'matematicas ii')])
+    assert not r.ok and 'una por asignatura' in str(r)
+
+
+def test_sesion_fuera_de_la_franja_entre_semana_con_su_mensaje():
+    r = semana([sesion(2, '16:00', '17:00', 'Física'), sesion(2, '21:00', '22:30', 'Historia')], franja=FRANJA)
+    assert not r.ok and str(r) == 'evento 2: 21:00-22:30 se sale de tu franja de estudio entre semana (16:00-21:00)'
+
+
+def test_sesion_antes_de_la_franja_y_sesion_dentro():
+    assert not semana([sesion(2, '15:30', '16:30', 'Física')], franja=FRANJA).ok
+    assert semana([sesion(2, '16:00', '17:30', 'Física'), sesion(2, '19:30', '21:00', 'Historia')], franja=FRANJA).ok
+
+
+def test_franja_de_fin_de_semana_distinta():
+    # 5 dic 2026 es sábado
+    assert semana([sesion(5, '10:00', '11:30', 'Física')], franja=FRANJA).ok
+    r = semana([sesion(5, '09:00', '10:00', 'Física')], franja=FRANJA)
+    assert not r.ok and 'se sale de tu franja de estudio de fin de semana (10:00-20:00)' in str(r)
+    # a las 20:30 vale en un laborable de franja amplia, pero no en fin de semana (10-20)
+    assert not semana([sesion(5, '19:00', '20:30', 'Física')], franja=FRANJA).ok
+
+
+def test_sin_franja_no_se_comprueba_el_horario():
+    assert semana([sesion(2, '21:00', '22:00', 'Física'), sesion(5, '08:00', '09:00', 'Historia')]).ok
+
+
+def test_las_horas_de_la_franja_son_internas_el_modelo_no_las_puede_poner():
+    rango = {'desde': '2026-12-02', 'hasta': '2026-12-09'}
+    horas = {'hora_inicio': 16, 'hora_fin': 21, 'hora_inicio_finde': 10, 'hora_fin_finde': 20}
+    assert v('huecos_libres', rango).ok
+    r = v('huecos_libres', {**rango, **horas})
+    assert not r.ok and 'argumentos no permitidos' in str(r) and 'hora_inicio' in str(r)
+    assert v('huecos_libres', {**rango, **horas}, interno=True).ok
+
+
+def test_horas_internas_invalidas_se_rechazan():
+    rango = {'desde': '2026-12-02', 'hasta': '2026-12-09'}
+    ok = {'hora_inicio': 16, 'hora_fin': 21, 'hora_inicio_finde': 10, 'hora_fin_finde': 20}
+    for malas, texto in (({'hora_inicio': 21}, 'inicio debe ser anterior'), ({'hora_fin_finde': 10}, 'inicio debe ser anterior'),
+                         ({'hora_inicio': 5}, 'entre 6 y 23'), ({'hora_fin': 24}, 'entre 6 y 23'),
+                         ({'hora_fin': 20.5}, 'entre 6 y 23'), ({'hora_fin': True}, 'entre 6 y 23')):
+        r = v('huecos_libres', {**rango, **ok, **malas}, interno=True)
+        assert not r.ok and texto in str(r), (malas, str(r))
+    parcial = v('huecos_libres', {**rango, 'hora_inicio': 16}, interno=True)
+    assert not parcial.ok and 'las cuatro horas' in str(parcial)

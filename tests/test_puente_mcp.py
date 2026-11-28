@@ -153,3 +153,19 @@ def test_aplicar_plan_con_propuesta_que_no_cabe_o_ya_empezada_no_llega_al_servid
     r = puente.aplicar_plan(fuera, huecos=HUECOS_PLAN, dias=7, zona='Europe/Madrid', confirmado=True, ahora=AHORA_PLAN)
     assert not r.ok and 'no cabe en ningún hueco' in r.mensaje
     assert not ev.insert.called and not ev.delete.called
+
+
+def test_el_modelo_no_ve_las_horas_de_la_franja_en_huecos_libres(puente):
+    props = puente.herramientas(['huecos_libres'])[0]['function']['parameters']['properties']
+    assert set(props) == {'desde', 'hasta'}
+
+
+def test_aplicar_plan_con_franja_rechaza_una_sesion_fuera_de_ella(puente):
+    ev = calendario_con(puente, [])
+    franja = {'laborable': (16, 21), 'fin_de_semana': (10, 20)}
+    huecos = [{'inicio': '2026-12-02T16:00:00+01:00', 'fin': '2026-12-02T22:00:00+01:00'}]
+    fuera = [{'titulo': 'Estudio: Física', 'inicio': '2026-12-02T20:00:00+01:00', 'fin': '2026-12-02T21:30:00+01:00'}]
+    r = puente.aplicar_plan(fuera, huecos=huecos, dias=7, zona='Europe/Madrid', franja=franja, confirmado=True, ahora=AHORA_PLAN)
+    assert not r.ok and 'franja de estudio entre semana (16:00-21:00)' in r.mensaje and not ev.insert.called
+    dentro = [{'titulo': 'Estudio: Física', 'inicio': '2026-12-02T16:00:00+01:00', 'fin': '2026-12-02T17:30:00+01:00'}]
+    assert puente.aplicar_plan(dentro, huecos=huecos, dias=7, zona='Europe/Madrid', franja=franja, confirmado=True, ahora=AHORA_PLAN).ok

@@ -11,6 +11,8 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
+from . import plan
+
 ZONA_POR_DEFECTO = 'Europe/Madrid'
 MAX_EVENTOS = 10
 MIN_MINUTOS, MAX_MINUTOS = 30, 180
@@ -31,7 +33,10 @@ CLAVES_PERMITIDAS: dict[str, set[str]] = {
     'enviar_borrador': {'borrador_id', 'cuerpo', 'destinatario'},
 }
 # Argumentos que solo añade el programa tras leer los datos del estudiante (con `interno=True`); si los trae el modelo, se rechazan.
-INTERNAS: dict[str, set[str]] = {'crear_borrador': {'destinatario'}, 'leer_correos_orientador': {'remitente'}}
+HORAS_FRANJA = ('hora_inicio', 'hora_fin', 'hora_inicio_finde', 'hora_fin_finde')
+INTERNAS: dict[str, set[str]] = {'crear_borrador': {'destinatario'}, 'leer_correos_orientador': {'remitente'},
+                                 'huecos_libres': set(HORAS_FRANJA)}
+HORA_MIN, HORA_MAX = 6, 23       # horas enteras admitidas en la franja de estudio
 CLAVES_EVENTO = {'titulo', 'inicio', 'fin', 'descripcion'}
 
 _RE_MARCADOR = re.compile(r'\[[^\]\n]*\]')
@@ -99,7 +104,34 @@ def _rango(args: dict, r: Resultado, zona: str, ahora: datetime) -> None:
         r.error('el rango está en el pasado')
 
 
-def _eventos(args: dict, r: Resultado, zona: str, ahora: datetime, huecos, dias: int) -> None:
+def _horas_franja(args: dict, r: Resultado) -> None:
+    """Las cuatro horas de la franja que añade el programa a huecos_libres: enteros 6-23 con inicio < fin (semana y fin de semana)."""
+    presentes = [k for k in HORAS_FRANJA if k in args]
+    if not presentes:
+        return
+    if len(presentes) != len(HORAS_FRANJA):
+        r.error(f'la franja de estudio necesita las cuatro horas {list(HORAS_FRANJA)}')
+        return
+    for k in HORAS_FRANJA:
+        v = args[k]
+        if isinstance(v, bool) or not isinstance(v, int) or not HORA_MIN <= v <= HORA_MAX:
+            r.error(f'«{k}» debe ser una hora entera entre {HORA_MIN} y {HORA_MAX}')
+            return
+    if args['hora_inicio'] >= args['hora_fin'] or args['hora_inicio_finde'] >= args['hora_fin_finde']:
+        r.error('en la franja de estudio la hora de inicio debe ser anterior a la de fin')
+
+
+def _fecha_corta(d: datetime) -> str:
+    return f'{plan.DIAS_ES[d.weekday()]} {d.day} {plan.MESES_ES[d.month - 1]}'
+
+
+def _asignatura(titulo: str) -> str:
+    """Título del evento sin el prefijo «Estudio: » (es la asignatura)."""
+    t = titulo.strip()
+    return t[len(plan.PREFIJO_TITULO):].strip() if t.startswith(plan.PREFIJO_TITULO) else t
+
+
+def _eventos(args: dict, r: Resultado, zona: str, ahora: datetime, huecos, dias: int, franja=None) -> None:
     eventos = args.get('eventos')
     if not isinstance(eventos, list) or not eventos:
         r.error('«eventos» debe ser una lista con al menos un evento')
@@ -117,6 +149,7 @@ def _eventos(args: dict, r: Resultado, zona: str, ahora: datetime, huecos, dias:
         return
     limite = datetime.combine(ahora.date() + timedelta(days=dias), time.max, tzinfo=ahora.tzinfo)
     validos: list[tuple[datetime, datetime]] = []
+    vistas: set[tuple[str, date]] = set()          # (asignatura normalizada, día): como máximo una sesión por asignatura y día
     for i, ev in enumerate(eventos, 1):
         n = f'evento {i}'
         if not isinstance(ev, dict):
@@ -143,6 +176,17 @@ def _eventos(args: dict, r: Resultado, zona: str, ahora: datetime, huecos, dias:
             r.error(f'{n}: empieza en el pasado')
         if fin > limite:
             r.error(f'{n}: queda fuera de los {dias} días pedidos')
+        if isinstance(titulo, str) and titulo.strip():
+            asig = _asignatura(titulo)
+            if (plan._norm(asig), ini.date()) in vistas:
+                r.error(f'{n}: ya hay una sesión de {asig} el {_fecha_corta(ini)}; como máximo una por asignatura al día')
+            vistas.add((plan._norm(asig), ini.date()))
+        if franja:
+            laborable = ini.weekday() < 5
+            h0, h1 = franja['laborable' if laborable else 'fin_de_semana']
+            if ini.time() < time(h0) or fin > datetime.combine(ini.date(), time(h1), tzinfo=ini.tzinfo):
+                r.error(f"{n}: {ini:%H:%M}-{fin:%H:%M} se sale de tu franja de estudio "
+                        f"{'entre semana' if laborable else 'de fin de semana'} ({h0:02d}:00-{h1:02d}:00)")
         if not any(h0 <= ini and fin <= h1 for h0, h1 in libres):
             r.error(f'{n}: no cabe en ningún hueco libre; los huecos son: ' + '; '.join(f'{h0:%Y-%m-%d %H:%M}-{h1:%H:%M}' for h0, h1 in libres[:8]))
         validos.append((ini, fin))
@@ -155,11 +199,12 @@ def _eventos(args: dict, r: Resultado, zona: str, ahora: datetime, huecos, dias:
 
 def verificar(herramienta: str, args, *, ahora: datetime | None = None, zona: str = ZONA_POR_DEFECTO,
               huecos: list[dict] | None = None, dias: int = 7, orientador: str | None = None,
-              confirmado_por_usuario: bool = False, interno: bool = False) -> Resultado:
+              confirmado_por_usuario: bool = False, interno: bool = False, franja: dict | None = None) -> Resultado:
     """Comprueba los argumentos de una llamada a herramienta. `huecos` son los intervalos libres que devolvió
     huecos_libres en esta ejecución; `dias` el horizonte pedido; `orientador` el correo del orientador que escribió el estudiante.
     `interno=True` es la segunda comprobación, con los argumentos que el programa añade (destinatario o remitente): deben ser
-    exactamente ese correo."""
+    exactamente ese correo. `franja` ({'laborable': (16, 21), 'fin_de_semana': (10, 20)}) hace que cada evento deba caer dentro
+    de la de su día; sin ella no se comprueba el horario."""
     r = Resultado()
     if herramienta not in CLAVES_PERMITIDAS:
         r.error(f'«{herramienta}» no es una herramienta conocida')
@@ -177,8 +222,10 @@ def verificar(herramienta: str, args, *, ahora: datetime | None = None, zona: st
 
     if herramienta in ('listar_eventos', 'huecos_libres'):
         _rango(args, r, zona, ahora)
+        if herramienta == 'huecos_libres' and interno:
+            _horas_franja(args, r)
     elif herramienta in ('crear_eventos_estudio', 'aplicar_plan_estudio'):
-        _eventos(args, r, zona, ahora, huecos, dias)
+        _eventos(args, r, zona, ahora, huecos, dias, franja)
     elif herramienta == 'guardar_informe':
         t, c = args.get('titulo'), args.get('contenido')
         if not isinstance(t, str) or not t.strip() or len(t) > MAX_TITULO:

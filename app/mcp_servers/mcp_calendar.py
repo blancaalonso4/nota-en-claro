@@ -56,8 +56,10 @@ class ApiCalendar:
 
 def calcular_huecos(ocupado: list[tuple[datetime, datetime]], desde: datetime, hasta: datetime, ahora: datetime,
                     zona: str, inicio_dia: int = INICIO_DIA, fin_dia: int = FIN_DIA,
-                    minimo: int = MIN_HUECO_MIN, maximo: int = MAX_HUECOS) -> list[dict]:
+                    minimo: int = MIN_HUECO_MIN, maximo: int = MAX_HUECOS,
+                    inicio_finde: int | None = None, fin_finde: int | None = None) -> list[dict]:
     """Intervalos libres dentro de la ventana de estudio de cada día. Todos empiezan después de `ahora`, sin huecos cortos.
+    Sábados y domingos usan `inicio_finde`/`fin_finde`; si faltan, la misma ventana que entre semana.
     Cada hueco lleva un `id` (1, 2, 3…) y su día y horas legibles: el modelo elige huecos por número y no escribe fechas."""
     tz = ZoneInfo(zona)
     ocupado = sorted((a.astimezone(tz), b.astimezone(tz)) for a, b in ocupado)
@@ -65,8 +67,10 @@ def calcular_huecos(ocupado: list[tuple[datetime, datetime]], desde: datetime, h
     huecos: list[dict] = []
     dia = desde.date()
     while dia <= hasta.date() and len(huecos) < maximo:
-        ini = max(datetime.combine(dia, time(inicio_dia), tzinfo=tz), desde)
-        fin = min(datetime.combine(dia, time(fin_dia), tzinfo=tz), hasta)
+        h_ini, h_fin = (inicio_dia, fin_dia) if dia.weekday() < 5 else (inicio_dia if inicio_finde is None else inicio_finde,
+                                                                         fin_dia if fin_finde is None else fin_finde)
+        ini = max(datetime.combine(dia, time(h_ini), tzinfo=tz), desde)
+        fin = min(datetime.combine(dia, time(h_fin), tzinfo=tz), hasta)
         cursor = ini
         for a, b in ocupado:
             if b <= cursor or a >= fin:
@@ -135,10 +139,20 @@ def construir(api=None, estado_fn=comun.leer_estado, guardar_fn=comun.guardar_es
 
     @mcp.tool()
     @convertir_errores
-    def huecos_libres(desde: str, hasta: str) -> dict:
+    def huecos_libres(desde: str, hasta: str, hora_inicio: int | None = None, hora_fin: int | None = None,
+                      hora_inicio_finde: int | None = None, hora_fin_finde: int | None = None) -> dict:
         """Huecos libres para estudiar entre dos fechas, de 8:00 a 22:00, mirando el calendario principal (solo
-        ocupado/libre). Las sesiones del plan anterior no cuentan como ocupado. Devuelve intervalos ISO."""
+        ocupado/libre). Las sesiones del plan anterior no cuentan como ocupado. Devuelve intervalos ISO.
+        (Solo la primera línea llega al modelo; no se toca porque cambiar su texto hizo que el modelo escribiera «08:00» en «desde».)
+        Las cuatro horas opcionales (enteras) fijan la franja de entre semana y la de fin de semana; las pone el programa."""
         zona = comun.zona_horaria()
+        horas = {'hora_inicio': hora_inicio, 'hora_fin': hora_fin, 'hora_inicio_finde': hora_inicio_finde, 'hora_fin_finde': hora_fin_finde}
+        for a, b in (('hora_inicio', 'hora_fin'), ('hora_inicio_finde', 'hora_fin_finde')):
+            for k in (a, b):
+                if horas[k] is not None and (isinstance(horas[k], bool) or not isinstance(horas[k], int) or not 0 <= horas[k] <= 24):
+                    raise ErrorGoogle('Las horas de la franja de estudio deben ser números enteros entre 0 y 24.')
+            if horas[a] is not None and horas[b] is not None and horas[a] >= horas[b]:
+                raise ErrorGoogle('En la franja de estudio, la hora de inicio debe ser anterior a la de fin.')
         d, h = a_fecha(desde, zona), a_fecha(hasta, zona)
         n0 = 0
         cuerpo = {'timeMin': d.isoformat(), 'timeMax': h.isoformat(), 'timeZone': zona,
@@ -150,7 +164,9 @@ def construir(api=None, estado_fn=comun.leer_estado, guardar_fn=comun.guardar_es
                 raise ErrorGoogle('No he podido consultar si estás libre en uno de tus calendarios.',
                                   detalle=f'freebusy {cal}: {datos["errors"]}')
             ocupado += [(a_datetime(b['start'], zona), a_datetime(b['end'], zona)) for b in datos.get('busy', [])]
-        return {'huecos': calcular_huecos(ocupado, d, h, ahora(), zona), 'reintentos': n0 + n}
+        franja = {'inicio_dia': INICIO_DIA if hora_inicio is None else hora_inicio, 'fin_dia': FIN_DIA if hora_fin is None else hora_fin,
+                  'inicio_finde': hora_inicio_finde, 'fin_finde': hora_fin_finde}
+        return {'huecos': calcular_huecos(ocupado, d, h, ahora(), zona, **franja), 'reintentos': n0 + n}
 
     @mcp.tool()
     @convertir_errores

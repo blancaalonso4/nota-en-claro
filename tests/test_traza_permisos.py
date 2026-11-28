@@ -144,4 +144,7 @@ def test_fila_de_la_traza_sin_none_y_con_detalle():
             'cancelado': True, 'confirmado_por_usuario': False, 'calendario': ''}
     fila = fila_tabla(paso, ['paso', 'herramienta', 'permiso', 'detalle'])
     assert fila == {'paso': 1, 'herramienta': '', 'permiso': '', 'detalle': 'existentes=6 · borrados=0 · confirmado_por_usuario=no · cancelado=sí'}
+    assert list(fila) == ['paso', 'herramienta', 'permiso', 'detalle']
+    # el orden pedido se respeta aunque «detalle» no sea la última columna: la tabla de Streamlit sigue el orden de las claves
+    assert list(fila_tabla(paso, ['paso', 'detalle', 'herramienta'])) == ['paso', 'detalle', 'herramienta']
     assert detalle_paso({'paso': 2}) == ''

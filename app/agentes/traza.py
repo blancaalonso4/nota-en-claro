@@ -41,10 +41,8 @@ def detalle_paso(paso: dict) -> str:
 
 def fila_tabla(paso: dict, columnas: list[str]) -> dict:
     """Una fila de la tabla de la traza: las celdas vacías van como texto vacío, nunca «None»; «detalle» resume los campos extra."""
-    fila = {c: ('' if paso.get(c) is None else paso.get(c)) for c in columnas if c != 'detalle'}
-    if 'detalle' in columnas:
-        fila['detalle'] = detalle_paso(paso)
-    return fila
+    # el orden de las columnas es el de `columnas` (también «detalle»): la tabla de Streamlit sigue el orden de las claves
+    return {c: detalle_paso(paso) if c == 'detalle' else ('' if paso.get(c) is None else paso.get(c)) for c in columnas}
 
 
 class Traza:

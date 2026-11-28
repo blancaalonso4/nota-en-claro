@@ -1,5 +1,7 @@
 """Interfaz Streamlit con AppTest: orquestador y servicios falsos (sin Ollama ni Google)."""
 import json
+import threading
+import time
 from pathlib import Path
 from types import SimpleNamespace as NS
 
@@ -12,6 +14,7 @@ from app.agentes import coordinador as co
 from app.agentes.plan_calendario import PREGUNTA_SUSTITUIR
 from app.tabla_notas import PATRON_NOTA, tabla_a_notas, tabla_vacia
 from app.agentes.puente_mcp import ResultadoLlamada
+from app.peticiones import Trabajo
 from app.rag.config import ConfigRAG
 
 INTERFAZ = str(Path(__file__).resolve().parents[1] / 'app' / 'interfaz.py')
@@ -351,6 +354,58 @@ def test_cancelar_deja_cancelado_en_el_detalle_de_la_traza(app):
     at = pedir_plan(app, existentes=6)
     next(b for b in at.button if b.label == 'Cancelar').click().run()
     assert any('cancelado=sí' in d for d in at.dataframe[-1].value['detalle'])
+
+
+class OrquestadorContado:
+    """Orquestador falso que cuenta cuántas veces se le pide cada petición."""
+    llamadas = []
+
+    def atender(self, peticion, **kw):
+        OrquestadorContado.llamadas.append(peticion)
+        time.sleep(0.05)
+        yield {'resultado': {'intencion': 'nota_admision', 'texto': f'respuesta a {peticion}'}}
+
+
+def test_la_peticion_se_procesa_una_vez_aunque_el_estudiante_toque_otro_control(app, monkeypatch):
+    OrquestadorContado.llamadas = []
+    at = app('nota_admision')
+    monkeypatch.setattr(servicios, 'crear_orquestador', lambda rec, traza: OrquestadorContado())
+    at.chat_input[0].set_value('calcula mi nota').run()
+    next(s for s in at.sidebar.slider if s.label == 'Fin de semana').set_range(12, 20).run()     # toca otro control: recarga el script
+    at.run()
+    assert not at.exception and OrquestadorContado.llamadas == ['calcula mi nota']
+    assert textos(at).count('respuesta a calcula mi nota') == 1 and at.session_state.trabajo is None
+
+
+def test_dos_peticiones_seguidas_se_procesan_cada_una_una_vez_y_en_orden(app, monkeypatch):
+    OrquestadorContado.llamadas = []
+    at = app('nota_admision')
+    monkeypatch.setattr(servicios, 'crear_orquestador', lambda rec, traza: OrquestadorContado())
+    at.chat_input[0].set_value('primera').run()
+    at.chat_input[0].set_value('segunda').run()
+    assert OrquestadorContado.llamadas == ['primera', 'segunda']
+    assert [t for r, t in at.session_state.mensajes] == ['primera', 'respuesta a primera', 'segunda', 'respuesta a segunda']
+
+
+def test_una_peticion_repetida_mientras_otra_igual_sigue_trabajando_no_se_cuela(app, monkeypatch):
+    OrquestadorContado.llamadas = []
+    at = app('nota_admision')
+    monkeypatch.setattr(servicios, 'crear_orquestador', lambda rec, traza: OrquestadorContado())
+    soltar = threading.Event()
+    at.session_state.trabajo = Trabajo('calcula mi nota', lambda: iter(soltar.wait(5) and []))     # una igual sigue en marcha
+    at.chat_input[0].set_value('calcula mi nota').run()          # la recarga que entrega otra vez el mismo texto
+    soltar.set()
+    assert OrquestadorContado.llamadas == [] and at.session_state.pendientes == []
+    assert [r for r, t in at.session_state.mensajes] == []
+
+
+def test_la_columna_detalle_va_justo_despues_de_herramienta_y_cancelar_lo_dice(app):
+    at = pedir_plan(app, existentes=6)
+    next(b for b in at.button if b.label == 'Cancelar').click().run()
+    columnas = list(at.dataframe[-1].value.columns)
+    assert columnas.index('detalle') == columnas.index('herramienta') + 1
+    assert any('cancelado=sí' in d for d in at.dataframe[-1].value['detalle'])
+    assert any('No he cambiado tu calendario: tu plan anterior sigue igual.' in t for t in textos(at))
 
 
 # --- tu horario de estudio (1.2) ---------------------------------------------------------------------------------------------

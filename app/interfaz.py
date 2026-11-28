@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import streamlit as st  # noqa: E402
 
-from app import servicios  # noqa: E402
+from app import peticiones, servicios  # noqa: E402
 from app.agentes import plan, plan_calendario  # noqa: E402
 from app.agentes.traza import Traza, fila_tabla  # noqa: E402
 from app.agentes.verificador import correo_valido, marcadores  # noqa: E402
@@ -40,6 +40,8 @@ def iniciar_sesion():
         ss.traza = Traza()
         ss.mensajes = []          # [(rol, texto)]
         ss.borrador = None        # borrador pendiente de confirmar
+        ss.pendientes = []        # peticiones del chat en cola (cada una se procesa exactamente una vez)
+        ss.trabajo = None         # petición que está trabajando ahora, en su propio hilo (ver app/peticiones.py)
         ss.plan_pendiente = None  # plan propuesto que sustituiría al que ya hay en el calendario (espera confirmación)
         ss.notas_manuales = None
         ss.franja = dict(plan.FRANJA_POR_DEFECTO)   # horas de estudio (solo esta sesión del navegador, no se guarda)
@@ -235,33 +237,54 @@ def panel_traza():
         tot = t.totales()
         st.caption(f"{tot['pasos']} pasos · {tot['llamadas_modelo']} llamadas al modelo · {tot['tokens_entrada']} tokens de entrada · "
                    f"{tot['tokens_salida']} de salida · {tot['segundos']} s · {tot['fallos']} fallos · registro: `logs/{t.archivo.name}`")
-        cols = ['paso', 'agente', 'tipo', 'herramienta', 'permiso', 'tokens_entrada', 'tokens_salida', 'segundos', 'fallo', 'reintento',
-                'detalle', 'error']
-        st.dataframe([fila_tabla(p, cols) for p in t.pasos], width='stretch', hide_index=True)
+        # «detalle» va justo después de «herramienta» y ancho: ahí está «cancelado=sí», «borrados=6»…
+        cols = ['paso', 'agente', 'tipo', 'herramienta', 'detalle', 'permiso', 'tokens_entrada', 'tokens_salida', 'segundos', 'fallo',
+                'reintento', 'error']
+        st.dataframe([fila_tabla(p, cols) for p in t.pasos], width='stretch', hide_index=True,
+                     column_config={'detalle': st.column_config.TextColumn('detalle', width=420)})
 
 
-def atender(recursos, peticion: str):
+def lanzar_siguiente(recursos):
+    """Si no hay ninguna petición trabajando, saca la siguiente de `ss.pendientes` y la lanza en su hilo (`peticiones.Trabajo`).
+    Sin llamadas a `st.*` entre sacarla de la cola y guardar el trabajo: Streamlit solo interrumpe el script en esas llamadas."""
     ss = st.session_state
+    if ss.trabajo is not None or not ss.pendientes:
+        return
     orq = servicios.crear_orquestador(recursos, ss.traza)
-    hueco = st.empty()
-    parcial, resultado = '', None
-    with st.spinner('Pensando... (en CPU puede tardar uno o dos minutos)'):
-        for ev in orq.atender(peticion, notas_manuales=ss.notas_manuales, contacto_manual=ss.contacto_manual, franja=ss.franja,
-                                fuente_notas=FUENTE_DE.get(ss.get('fuente_notas'))):
-            if 'trozo' in ev:
-                parcial += ev['trozo']
-                hueco.markdown(parcial)       # texto crudo del modelo mientras llega; luego se sustituye por el validado
-            elif 'resultado' in ev:
-                resultado = ev['resultado']
-    hueco.markdown(resultado['texto'])
-    if resultado.get('intencion'):
-        st.caption(f"Tipo de petición: {resultado['intencion']}")
-    if resultado.get('borrador'):
-        ss.borrador = resultado['borrador']
-    if resultado.get('intencion') == 'plan_estudio':
-        ss.plan_pendiente = resultado.get('plan_pendiente')      # pedir otro plan reemplaza la propuesta pendiente
-    ss.mensajes.append(('assistant', resultado['texto']))
-    return resultado
+    argumentos = dict(notas_manuales=ss.notas_manuales, contacto_manual=ss.contacto_manual, franja=ss.franja,
+                      fuente_notas=FUENTE_DE.get(ss.get('fuente_notas')))
+    peticion = ss.pendientes.pop(0)
+    ss.trabajo = peticiones.Trabajo(peticion, lambda: orq.atender(peticion, **argumentos))
+
+
+def mostrar_trabajo():
+    """Vigila la petición que está trabajando y, cuando termina, aplica su resultado a la sesión exactamente una vez.
+
+    Si el estudiante toca otro control, Streamlit relanza el script mientras el viejo sigue vigilando: el viejo muere en su siguiente
+    dibujo (por eso se dibuja en cada vuelta, también sin texto) y el nuevo vuelve a vigilar el MISMO trabajo, sin volver a llamar al
+    modelo. El resultado se guarda antes de salir del spinner (su salida es otra llamada a `st.*` que puede interrumpir)."""
+    ss, t = st.session_state, st.session_state.trabajo
+    with st.chat_message('assistant'):
+        hueco = st.empty()
+        with st.spinner('Pensando... (en CPU puede tardar uno o dos minutos)'):
+            while not t.hecho.wait(0.3):
+                hueco.markdown(t.parcial or ' ')       # texto crudo del modelo mientras llega; luego se sustituye por el validado
+            if t.reclamar():                            # solo un script aplica el resultado; el otro espera a que termine
+                ss.trabajo = None
+                if t.error is None:
+                    if t.resultado.get('borrador'):
+                        ss.borrador = t.resultado['borrador']
+                    if t.resultado.get('intencion') == 'plan_estudio':
+                        ss.plan_pendiente = t.resultado.get('plan_pendiente')      # pedir otro plan reemplaza la propuesta pendiente
+                    ss.mensajes.append(('assistant', t.resultado['texto']))
+                t.aplicado.set()
+            else:
+                t.aplicado.wait(5)
+        if t.error is not None:
+            raise t.error
+        hueco.markdown(t.resultado['texto'])
+        if t.resultado.get('intencion'):
+            st.caption(f"Tipo de petición: {t.resultado['intencion']}")
 
 
 def main():
@@ -273,16 +296,19 @@ def main():
     barra_lateral(recursos)
     zona_notas_manuales()
     zona_contacto()
-    for rol, texto in st.session_state.mensajes:
+    ss = st.session_state
+    peticion = peticiones.descartar_repetida(ss, st.chat_input('Escribe tu petición'))
+    if peticion:
+        ss.mensajes.append(('user', peticion))      # sin llamadas a st.* entre estas dos líneas: no se pierde una sin la otra
+        ss.pendientes.append(peticion)
+    for rol, texto in ss.mensajes:
         with st.chat_message(rol):
             st.markdown(texto)
-    peticion = st.chat_input('Escribe tu petición')
-    if peticion:
-        st.session_state.mensajes.append(('user', peticion))
-        with st.chat_message('user'):
-            st.markdown(peticion)
-        with st.chat_message('assistant'):
-            atender(recursos, peticion)
+    lanzar_siguiente(recursos)
+    if ss.trabajo is not None:
+        mostrar_trabajo()
+    if ss.pendientes:
+        st.rerun()
     tarjeta_borrador(recursos)
     tarjeta_plan(recursos)
     panel_traza()

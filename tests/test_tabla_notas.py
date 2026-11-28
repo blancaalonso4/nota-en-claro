@@ -25,7 +25,8 @@ def test_con_coma():
 def test_la_tabla_vacia_no_tiene_none_ni_nan():
     t = tabla_vacia()
     assert not t.isna().any().any()
-    assert all(v == '' for c in ('Asignatura', 'Nota', 'Fase', 'Ponderación') for v in t[c])
+    assert all(v == '' for c in ('Asignatura', 'Nota') for v in t[c])
+    assert all(v == '—' for c in ('Fase', 'Ponderación') for v in t[c])     # los desplegables pintan «None» si la celda está vacía
     assert not t['Segunda lengua'].any()
 
 
@@ -58,6 +59,13 @@ def test_normalizar_tabla_deja_la_coma_y_celdas_vacias_como_texto():
     t = tabla_vacia()
     t.loc[0, ['Asignatura', 'Nota', 'Fase', 'Ponderación']] = ['Física', '8.5', 'admisión', None]
     n = normalizar_tabla(t)
-    assert n.loc[0, 'Nota'] == '8,5' and n.loc[0, 'Ponderación'] == '' and n.loc[0, 'Fase'] == 'admisión'
+    assert n.loc[0, 'Nota'] == '8,5' and n.loc[0, 'Ponderación'] == '—' and n.loc[0, 'Fase'] == 'admisión'
     assert not n.isna().any().any() and t.loc[0, 'Nota'] == '8.5'     # no modifica la tabla original
     assert isinstance(n, pd.DataFrame) and list(n.columns) == list(t.columns)
+
+
+def test_el_guion_de_sin_elegir_cuenta_como_vacio_en_la_calculadora():
+    t = tabla_vacia()
+    t.loc[0, 'Asignatura'] = 'Física'
+    m = tabla_a_notas(t, None)['materias'][0]
+    assert m['fase'] == '' and m['ponderacion'] == ''

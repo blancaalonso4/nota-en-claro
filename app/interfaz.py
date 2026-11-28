@@ -19,7 +19,7 @@ from app.agentes import plan, plan_calendario  # noqa: E402
 from app.agentes.traza import Traza, fila_tabla  # noqa: E402
 from app.agentes.verificador import correo_valido, marcadores  # noqa: E402
 from app.mcp_servers import comun  # noqa: E402
-from app.tabla_notas import (ANCHOS_TABLA, FASES, PATRON_NOTA, PONDERACIONES, con_coma, nota_a_float, normalizar_tabla,  # noqa: E402
+from app.tabla_notas import (ANCHOS_TABLA, OPCIONES_FASE, OPCIONES_PONDERACION, PATRON_NOTA, con_coma, nota_a_float, normalizar_tabla,  # noqa: E402
                              tabla_a_notas, tabla_vacia)
 
 
@@ -65,8 +65,8 @@ def formulario_notas():
             column_config={
                 'Asignatura': st.column_config.TextColumn('Asignatura', help='Por ejemplo: Matemáticas II', width=ANCHOS_TABLA['Asignatura']),
                 'Nota': st.column_config.TextColumn('Nota', validate=PATRON_NOTA, help='Con coma: 8,5', width=ANCHOS_TABLA['Nota']),
-                'Fase': st.column_config.SelectboxColumn('Fase', options=FASES, width=ANCHOS_TABLA['Fase']),
-                'Ponderación': st.column_config.SelectboxColumn('Ponderación', options=PONDERACIONES, width=ANCHOS_TABLA['Ponderación']),
+                'Fase': st.column_config.SelectboxColumn('Fase', options=OPCIONES_FASE, width=ANCHOS_TABLA['Fase']),
+                'Ponderación': st.column_config.SelectboxColumn('Ponderación', options=OPCIONES_PONDERACION, width=ANCHOS_TABLA['Ponderación']),
                 'Segunda lengua': st.column_config.CheckboxColumn('Segunda lengua', help='Marca la segunda lengua extranjera', width=ANCHOS_TABLA['Segunda lengua']),
             })
         enviado = st.form_submit_button('Usar estas notas')

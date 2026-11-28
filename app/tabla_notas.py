@@ -11,8 +11,11 @@ import pandas as pd
 from app.agentes.nota_admision import a_decimal
 
 FILAS_NOTAS = 8
+SIN_ELEGIR = '—'       # valor de «Fase» y «Ponderación» sin elegir: en los desplegables, el editor pinta «None» en cualquier celda vacía
 FASES = ['acceso', 'admisión']
 PONDERACIONES = ['0', '0,1', '0,2']
+OPCIONES_FASE = [SIN_ELEGIR] + FASES
+OPCIONES_PONDERACION = [SIN_ELEGIR] + PONDERACIONES
 # Nota de 0 a 10 con coma o punto y hasta tres decimales, o vacía (la usa el editor para validar lo que se escribe y los tests)
 PATRON_NOTA = r'^(10([.,]0{1,3})?|[0-9]([.,][0-9]{1,3})?)?$'
 # Anchos en píxeles de las columnas del editor: suman 590 y caben con la barra lateral abierta (~620 con el margen del editor); «Ponderación» se lee entera con su cabecera
@@ -23,13 +26,13 @@ def tabla_vacia() -> pd.DataFrame:
     """Tabla inicial del editor: FILAS_NOTAS filas en blanco (texto vacío, nunca None) con el tipo de cada columna."""
     return pd.DataFrame({'Asignatura': pd.Series([''] * FILAS_NOTAS, dtype='object'),
                          'Nota': pd.Series([''] * FILAS_NOTAS, dtype='object'),
-                         'Fase': pd.Series([''] * FILAS_NOTAS, dtype='object'),
-                         'Ponderación': pd.Series([''] * FILAS_NOTAS, dtype='object'),
+                         'Fase': pd.Series([SIN_ELEGIR] * FILAS_NOTAS, dtype='object'),
+                         'Ponderación': pd.Series([SIN_ELEGIR] * FILAS_NOTAS, dtype='object'),
                          'Segunda lengua': pd.Series([False] * FILAS_NOTAS, dtype='bool')})
 
 
 def _vacio(v) -> bool:
-    return v is None or (not isinstance(v, str) and bool(pd.isna(v))) or (isinstance(v, str) and not v.strip())
+    return v is None or (not isinstance(v, str) and bool(pd.isna(v))) or (isinstance(v, str) and v.strip() in ('', SIN_ELEGIR))
 
 
 def con_coma(valor) -> str:
@@ -54,8 +57,9 @@ def normalizar_tabla(tabla: pd.DataFrame) -> pd.DataFrame:
     """Copia de la tabla con las notas escritas con coma (para mostrarlas siempre así) y las celdas vacías como texto vacío."""
     t = tabla.copy()
     t['Nota'] = [con_coma(v) for v in t['Nota']]
-    for c in ('Asignatura', 'Fase', 'Ponderación'):
-        t[c] = ['' if _vacio(v) else str(v) for v in t[c]]
+    t['Asignatura'] = ['' if _vacio(v) else str(v) for v in t['Asignatura']]
+    for c in ('Fase', 'Ponderación'):
+        t[c] = [SIN_ELEGIR if _vacio(v) else str(v) for v in t[c]]
     return t
 
 

@@ -380,8 +380,9 @@ def test_el_modelo_no_puede_llamar_a_aplicar_plan_estudio(tmp_path):
 FRANJA = {'laborable': (16, 21), 'fin_de_semana': (10, 20)}
 
 
-def test_el_prompt_del_plan_dice_una_sesion_de_cada_asignatura_al_dia():
-    assert 'una sesión de cada asignatura al día' in ac.SISTEMA['plan_estudio']
+def test_el_prompt_del_plan_no_lleva_la_frase_de_una_sesion_por_asignatura_al_dia():
+    # la regla vive solo en el verificador: la frase en el prompt no ayudó en la medida (docs/decisiones.md)
+    assert 'una sesión de cada asignatura al día' not in ac.SISTEMA['plan_estudio']
 
 
 def test_la_franja_se_inyecta_en_huecos_libres_y_el_modelo_no_la_ve(tmp_path):

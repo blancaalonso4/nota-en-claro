@@ -39,7 +39,7 @@ SISTEMA = {
                      'el número del hueco, la asignatura y los minutos (60, 90 o 120). NO escribas fechas ni horas: las calcula el programa. '
                      'Crea TODAS las sesiones sugeridas: puedes poner varias en el mismo hueco si caben (se colocan una detrás de otra; '
                      'un hueco de 4 horas admite dos de 120 minutos). Solo quita alguna si no cabe en ningún hueco; '
-                     'nunca añadas ni superes 6. Como máximo una sesión de cada asignatura al día. No escribas el plan en texto. '
+                     'nunca añadas ni superes 6. No escribas el plan en texto. '
                      'Si faltan notas o no hay huecos, no crees nada y explícalo en una frase. ' + AVISO_DATOS),
     'informe': ('Eres el asistente de Nota en Claro. Lee las notas del estudiante y guarda un informe breve (asignaturas '
                 'más flojas y más fuertes, y una recomendación) con guardar_informe. Si faltan notas, no guardes nada y '

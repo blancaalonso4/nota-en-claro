@@ -78,3 +78,8 @@ Resultado: `docs/plan_mejoras_28nov.md` (fases 1A, 1B y 2). Cada fase la ejecuta
 - **Antes:** «… nunca añadas ni superes 6. No escribas el plan en texto. …»
 - **Después:** «… nunca añadas ni superes 6. Como máximo una sesión de cada asignatura al día. No escribas el plan en texto. …»
 - **Medida (modelo real, Google simulado, seed 42):** ver `docs/decisiones.md` (entrada «Fase 1B (punto 1.2)») y `eval/salidas/escenarios_acciones_antes_1b.md`, `escenarios_acciones_sin_frase_1b.md` y `escenarios_acciones.md`. En resumen: la regla del verificador quita las sesiones repetidas el mismo día (1 → 0 en los escenarios a y b); la frase sola no mejoró la medida (en b, un rechazo más).
+
+### Corrección del prompt del agente de acciones (punto 1.2) — decisión del equipo, 2026-11-28
+> Quita del SISTEMA['plan_estudio'] la frase «Como máximo una sesión de cada asignatura al día.». Nos quedamos con la variante medida «solo la regla en el verificador».
+- **Antes (lo registrado arriba):** «… nunca añadas ni superes 6. Como máximo una sesión de cada asignatura al día. No escribas el plan en texto. …»
+- **Después:** «… nunca añadas ni superes 6. No escribas el plan en texto. …» (igual que antes de 1.2). Cifras y motivo en `docs/decisiones.md`; una sola ejecución por variante.

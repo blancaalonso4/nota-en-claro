@@ -333,3 +333,16 @@ Prueba hecha a mano por el equipo el 2026-11-26 (**observada**, una vez cada cas
 - **Decisión del equipo:** usar «—» como primera opción y valor por defecto de «Fase» y «Ponderación» (`tabla_notas.SIN_ELEGIR`, `OPCIONES_FASE`, `OPCIONES_PONDERACION`). `tabla_a_notas` lo trata como vacío (la calculadora recibe `''` como antes) y `normalizar_tabla` lo conserva al volver a pintar. Sustituye al estado «pendiente de decisión» de la entrada anterior; las dos columnas desplegables ya no muestran «None» (en la página de prueba, «—» sí se pinta; no se repitió la captura con la interfaz completa).
 - **Descartadas:** texto libre en esas dos columnas (se pierde el desplegable); dejarlo.
 - **Tests (medido):** 336 en verde (+1 nuevo; 2 asserts de `test_tabla_notas.py` ajustados al guion).
+
+## 2026-11-28 · Sesión 7 · Fase 1B (punto 1.2, corrección): se quita la frase del prompt del plan
+- **Decisión del equipo:** quitar de `SISTEMA['plan_estudio']` la frase «Como máximo una sesión de cada asignatura al día.». La regla se queda **solo en el verificador** (variante medida «solo la regla en el verificador»); el prompt vuelve a ser el anterior a 1.2.
+- **Por qué (medido, `eval/escenarios_acciones.py a b c`, `qwen3:4b-instruct` real, Google simulado, seed 42, temperature 0; UNA sola ejecución por variante, así que no distingue ruido de efecto real):**
+
+  | Variante | a (Física 5,0) | b (Historia 4,5) | c (calendario lleno) |
+  |---|---|---|---|
+  | Antes (sin regla ni frase) — medido | 2 vueltas, 4 sesiones, 1 repetida el mismo día, 0 rechazos | 2 vueltas, 4 sesiones, 1 repetida, 0 rechazos | 2 vueltas, 0 sesiones |
+  | Solo la regla en el verificador — medido | 3 vueltas, 4 sesiones, 0 repetidas, 1 rechazo | 3 vueltas, 3 sesiones, 0 repetidas, 1 rechazo | 2 vueltas, 0 sesiones |
+  | Regla + frase en el prompt — medido | 3 vueltas, 4 sesiones, 0 repetidas, 1 rechazo | 4 vueltas, 2 sesiones, 0 repetidas, 2 rechazos | 2 vueltas, 0 sesiones |
+
+  La regla del verificador elimina las repeticiones (1 → 0 en a y b); la frase no mejora nada y en b empeora (un rechazo más, una sesión menos). Con la frase, además, +11 tokens de entrada por llamada (849 frente a 838, medido).
+- **Tests (medido):** el test de la frase se adapta (ahora comprueba que NO está); el total no cambia (ver el mensaje del commit y la respuesta de la sesión).

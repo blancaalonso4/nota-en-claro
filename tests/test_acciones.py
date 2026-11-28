@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 from app.agentes import acciones as ac
 from app.agentes.puente_mcp import ResultadoLlamada
 from app.agentes.traza import Traza
+from app.contacto import MENSAJE_FALTAN_NOMBRES
 
 AHORA = datetime(2026, 12, 1, 9, 0, tzinfo=ZoneInfo('Europe/Madrid'))
 ORI = 'orientador@ejemplo.com'
@@ -67,6 +68,8 @@ def agente(tmp_path, cliente, puente, **kw):
 
 
 def AgenteAcciones(puente, traza, cliente, **kw):
+    kw.setdefault('nombre_estudiante', 'Luis Pérez')       # sin nombres no hay borrador: por defecto los tests los llevan
+    kw.setdefault('nombre_orientador', 'Marta Gil')
     return ac.AgenteAcciones(puente, traza, cliente=cliente, orientador=ORI, ahora_fn=lambda: AHORA, **kw)
 
 
@@ -273,13 +276,13 @@ def test_el_prompt_del_correo_lleva_los_nombres_y_prohibe_corchetes(tmp_path):
     assert 'empieza con «Hola, Marta Gil.»' in sistema and 'llama SIEMPRE a crear_borrador' in sistema and '«Luis Pérez»' in sistema and 'marcadores entre corchetes' in sistema
 
 
-def test_sin_nombres_en_env_el_prompt_no_inventa_ninguno(tmp_path):
-    cliente = OllamaGuionizado(respuesta(llamada('crear_borrador', asunto='Duda', cuerpo='Hola, tengo una duda.')))
+def test_sin_nombres_no_se_crea_el_borrador_ni_se_llama_al_modelo_ni_a_gmail(tmp_path):
+    cliente = OllamaGuionizado()          # si se llamara al modelo, no tiene respuestas y fallaría
     puente = PuenteFalso({'crear_borrador': ok({'borrador_id': 'R1', 'destinatario': ORI, 'asunto': 'Duda', 'cuerpo': 'x'})})
-    a, _ = agente(tmp_path, cliente, puente)
-    a.ejecutar('correo_orientador', 'escribe a mi orientador')
-    sistema = cliente.recibido[0]['messages'][0]['content']
-    assert 'empieza con «Hola,»' in sistema and 'sin firmar con ningún nombre' in sistema
+    a, traza = agente(tmp_path, cliente, puente, nombre_estudiante='', nombre_orientador='')
+    r = a.ejecutar('correo_orientador', 'escribe a mi orientador')
+    assert not r.ok and r.error == MENSAJE_FALTAN_NOMBRES and r.borrador is None
+    assert cliente.recibido == [] and puente.llamadas == [] and traza.pasos == []
 
 
 def test_borrador_con_marcadores_se_rechaza_y_el_modelo_lo_corrige(tmp_path):
@@ -435,3 +438,41 @@ def test_la_franja_solo_se_usa_en_el_plan(tmp_path):
     a, _ = agente(tmp_path, cliente, puente)
     assert a.ejecutar('informe', 'informe', franja=FRANJA).ok
     assert 'hora_inicio' not in str(puente.llamadas)
+
+
+# --- sin nombres no hay borrador (1.5) ---------------------------------------------------------------------------------------
+
+def test_el_mensaje_de_faltan_nombres_dice_donde_escribirlos():
+    assert MENSAJE_FALTAN_NOMBRES == ('Faltan tu nombre o el de tu orientador, y sin ellos no creo el borrador (no firmo con un nombre inventado). '
+                                      'Escríbelos en «Tus datos de contacto» de la página principal o en la pestaña «Datos» de tu hoja «Mis notas», '
+                                      'y vuelve a pedírmelo.')
+
+
+def test_falta_solo_un_nombre_tampoco_hay_borrador(tmp_path):
+    for faltan in ({'nombre_estudiante': ''}, {'nombre_orientador': ''}):
+        puente = PuenteFalso()
+        a, _ = agente(tmp_path, OllamaGuionizado(), puente, **faltan)
+        r = a.ejecutar('correo_orientador', 'escribe a mi orientador')
+        assert r.error == MENSAJE_FALTAN_NOMBRES and puente.llamadas == []
+
+
+def test_primero_se_comprueba_el_correo_y_despues_los_nombres(tmp_path):
+    a = ac.AgenteAcciones(PuenteFalso(), Traza(tmp_path, sesion='t'), cliente=OllamaGuionizado(), ahora_fn=lambda: AHORA)   # sin correo ni nombres
+    assert a.ejecutar('correo_orientador', 'escribe').error == ac.MENSAJE_FALTA_CORREO
+
+
+def test_los_nombres_de_los_campos_de_la_app_bastan_aunque_no_haya_env(tmp_path):
+    from app.contacto import Contacto
+    cliente = OllamaGuionizado(respuesta(llamada('crear_borrador', asunto='Duda', cuerpo='Hola, Ana.\n\nUn saludo,\nBea')))
+    puente = PuenteFalso({'crear_borrador': ok({'borrador_id': 'R1', 'destinatario': 'ana@instituto.es', 'asunto': 'Duda', 'cuerpo': 'x'})})
+    a = ac.AgenteAcciones(puente, Traza(tmp_path, sesion='t'), cliente=cliente, ahora_fn=lambda: AHORA)       # sin valores por defecto
+    r = a.ejecutar('correo_orientador', 'escribe', contacto=Contacto('Bea', 'Ana', 'ana@instituto.es'))
+    assert r.ok and r.borrador and 'empieza con «Hola, Ana.»' in cliente.recibido[0]['messages'][0]['content']
+    assert 'sin firmar' not in cliente.recibido[0]['messages'][0]['content']
+
+
+def test_las_demas_acciones_no_piden_nombres(tmp_path):
+    cliente = OllamaGuionizado(respuesta(llamada('leer_notas')), respuesta(llamada('guardar_informe', titulo='Informe', contenido='Texto')))
+    puente = PuenteFalso({'leer_notas': ok(NOTAS), 'guardar_informe': ok({'id': 'I1', 'url': 'u'})})
+    a = ac.AgenteAcciones(puente, Traza(tmp_path, sesion='t'), cliente=cliente, ahora_fn=lambda: AHORA)       # sin correo ni nombres
+    assert a.ejecutar('informe', 'informe').ok

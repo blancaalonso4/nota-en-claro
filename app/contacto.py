@@ -49,6 +49,9 @@ def desde_env() -> Contacto:
     return c if c.correo_ok else Contacto(c.nombre_estudiante, c.nombre_orientador, '')
 
 
+MENSAJE_FALTAN_NOMBRES = ('Faltan tu nombre o el de tu orientador, y sin ellos no creo el borrador (no firmo con un nombre inventado). '
+                          'Escríbelos en «Tus datos de contacto» de la página principal o en la pestaña «Datos» de tu hoja «Mis notas», '
+                          'y vuelve a pedírmelo.')
 MENSAJE_FALTA_CORREO = ('Falta el correo de tu orientador, y sin él no creo el borrador. Escríbelo en la pestaña «Datos» de tu hoja '
                         '«Mis notas» (casilla amarilla «Correo de tu orientador») o en «Tus datos de contacto» de la página '
                         'principal, y vuelve a pedírmelo.')

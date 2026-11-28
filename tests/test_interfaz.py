@@ -510,3 +510,20 @@ def test_lo_editado_despues_de_guardar_se_suma_a_la_tabla_normalizada(app, monke
     at.session_state['editor_notas'] = {'edited_rows': {1: {'Asignatura': 'Inglés', 'Nota': '9'}}, 'added_rows': [], 'deleted_rows': []}
     next(b for b in at.button if b.label == 'Usar estas notas').click().run()
     assert [(m['asignatura'], m['nota']) for m in at.session_state.notas_manuales['materias']] == [('Física', 8.5), ('Inglés', 9.0)]
+
+
+# --- .env.example sin datos de ejemplo (1.5) ---------------------------------------------------------------------------------
+
+def test_env_example_trae_vacios_el_correo_y_los_dos_nombres():
+    texto = (Path(__file__).resolve().parents[1] / '.env.example').read_text(encoding='utf-8')
+    valores = {l.split('=', 1)[0]: l.split('=', 1)[1].strip() for l in texto.splitlines() if l and not l.startswith('#') and '=' in l}
+    assert valores['ORIENTADOR_EMAIL'] == '' and valores['NOMBRE_ESTUDIANTE'] == '' and valores['NOMBRE_ORIENTADOR'] == ''
+    assert valores['ZONA_HORARIA'] == 'Europe/Madrid'
+
+
+def test_con_env_example_vacio_no_hay_valor_por_defecto(monkeypatch):
+    from app import contacto
+    for k in ('ORIENTADOR_EMAIL', 'NOMBRE_ESTUDIANTE', 'NOMBRE_ORIENTADOR'):
+        monkeypatch.setenv(k, '')
+    c = contacto.desde_env()
+    assert (c.nombre_estudiante, c.nombre_orientador, c.correo_orientador) == ('', '', '') and not c.correo_ok

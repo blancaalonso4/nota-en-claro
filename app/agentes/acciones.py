@@ -15,7 +15,7 @@ from zoneinfo import ZoneInfo
 
 import ollama
 
-from app.contacto import MENSAJE_FALTA_CORREO, Contacto
+from app.contacto import MENSAJE_FALTA_CORREO, MENSAJE_FALTAN_NOMBRES, Contacto
 from app.rag.config import ConfigRAG
 
 from . import permisos
@@ -72,10 +72,10 @@ class ResultadoAcciones:
 
 
 def instrucciones_nombres(estudiante: str, orientador: str) -> str:
-    """Saludo y firma del correo con los nombres de .env, y la prohibición de dejar marcadores entre corchetes."""
-    saludo = f' El cuerpo empieza con «Hola, {orientador}.»' if orientador else ' El cuerpo empieza con «Hola,» (no sabes cómo se llama).'
-    firma = (f' y termina con «Un saludo,» y la firma «{estudiante}».' if estudiante
-             else ' y termina con «Un saludo.» sin firmar con ningún nombre (no sabes cómo se llama el estudiante).')
+    """Saludo y firma del correo con los nombres del estudiante y de su orientador (siempre los hay: sin ellos `ejecutar` no llega aquí),
+    y la prohibición de dejar marcadores entre corchetes."""
+    saludo = f' El cuerpo empieza con «Hola, {orientador}.»'
+    firma = f' y termina con «Un saludo,» y la firma «{estudiante}».'
     return (' Para escribirlo llama SIEMPRE a crear_borrador; no escribas el correo en tu respuesta.' + saludo + firma
             + ' Escribe el texto FINAL: nunca uses marcadores entre corchetes como [Nombre] ni dejes huecos '
             'para rellenar; si no sabes un dato, no lo pongas.')
@@ -141,6 +141,9 @@ class AgenteAcciones:
         if intencion == 'correo_orientador' and not self._contacto.correo_ok:
             # sin el correo que escribe el estudiante no se hace nada (ni se llama al modelo): se le pide que lo rellene
             return ResultadoAcciones(error=MENSAJE_FALTA_CORREO)
+        if intencion == 'correo_orientador' and not (self._contacto.nombre_estudiante and self._contacto.nombre_orientador):
+            # tampoco sin los dos nombres: nunca se firma con un nombre inventado (ni se llama al modelo ni a Gmail)
+            return ResultadoAcciones(error=MENSAJE_FALTAN_NOMBRES)
         ahora = self._ahora()
         hasta = ahora + timedelta(days=dias)
         usuario = (f'Hoy es {_fecha_es(ahora)} de {ahora.year} ({ahora.date().isoformat()}). Petición: {peticion.strip()[:400]}'

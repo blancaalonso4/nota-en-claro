@@ -10,7 +10,7 @@ from streamlit.testing.v1 import AppTest
 from app import servicios
 from app.agentes import coordinador as co
 from app.agentes.plan_calendario import PREGUNTA_SUSTITUIR
-from app.tabla_notas import tabla_a_notas, tabla_vacia
+from app.tabla_notas import PATRON_NOTA, tabla_a_notas, tabla_vacia
 from app.agentes.puente_mcp import ResultadoLlamada
 from app.rag.config import ConfigRAG
 
@@ -176,8 +176,9 @@ def test_formulario_de_notas_esta_en_el_area_principal_y_con_cabeceras(app, monk
     at = app('nota_admision')
     assert any('La parte de Google no está lista' in w.value for w in at.sidebar.warning)
     # el formulario ya no vive en la barra lateral: no hay editor ni número de media ahí
-    assert not at.sidebar.number_input and not [e for e in at.sidebar if e.type == 'dataframe']
-    assert [e.label for e in at.main.number_input] == ['Nota media de Bachillerato (0-10, sin Religión)']
+    assert not at.sidebar.number_input and not at.sidebar.text_input and not [e for e in at.sidebar if e.type == 'dataframe']
+    # la media es un campo de texto (coma o punto) en el área principal, ya no un número
+    assert not at.main.number_input and 'Nota media de Bachillerato (0-10, sin Religión)' in [e.label for e in at.main.text_input]
     assert any(e.label == 'Introducir mis notas a mano' for e in at.expander)
     # el editor está dentro del formulario del área principal y es la primera tabla de la página (la de la traza va después)
     cabeceras = json.loads(at.dataframe[0].proto.columns)
@@ -200,7 +201,7 @@ def test_tabla_a_notas_ignora_filas_vacias_y_traduce_las_columnas():
 def test_nota_con_notas_a_mano_sin_google(app, monkeypatch):
     sin_google(monkeypatch)
     at = app('nota_admision')
-    at.number_input(key='media_notas').set_value(8.5)
+    at.text_input(key='media_notas').set_value('8,5')
     filas = [('Acceso 1', 8.0, 'acceso', None), ('Acceso 2', 8.0, 'acceso', None), ('Acceso 3', 7.74, 'acceso', None),
              ('Matemáticas II', 8.5, 'acceso', '0,2'), ('Física', 7.5, 'admisión', '0,2')]
     at.session_state['editor_notas'] = {'edited_rows': {i: {'Asignatura': n, 'Nota': nota, 'Fase': fase, 'Ponderación': pond}
@@ -240,7 +241,8 @@ def campos_contacto(at):
 
 def test_los_campos_de_contacto_estan_junto_a_la_tabla_de_notas(app):
     at = app('correo_orientador')
-    assert set(campos_contacto(at)) == {'Tu nombre', 'Nombre de tu orientador', 'Correo de tu orientador'}
+    # los tres campos de contacto están en el área principal y ninguno en la barra lateral (no se compara el conjunto exacto de campos)
+    assert set(campos_contacto(at)) >= {'Tu nombre', 'Nombre de tu orientador', 'Correo de tu orientador'}
     assert any(e.label == 'Tus datos de contacto (para el correo a tu orientador)' for e in at.expander)
     assert not at.sidebar.text_input                                   # ya no se configuran en la barra lateral ni en .env
 
@@ -440,3 +442,71 @@ def test_simulacion_a_mano_sin_notas_guardadas_lo_dice_de_punta_a_punta(app, mon
     at.chat_input[0].set_value('calcula mi nota de admisión').run()
     assert not at.exception
     assert any('Has elegido «Simulación a mano», pero aún no has guardado notas' in t for t in textos(at))
+
+
+# --- tabla a mano y media con coma, sin «None» (1.4) -------------------------------------------------------------------------
+
+def guardar_notas(at, filas, media):
+    """Rellena el editor con `filas` [(asignatura, nota, fase, ponderación)] y la media, y pulsa «Usar estas notas»."""
+    at.text_input(key='media_notas').set_value(media)
+    at.session_state['editor_notas'] = {'edited_rows': {i: {'Asignatura': n, 'Nota': nota, 'Fase': fase, 'Ponderación': pond}
+                                                         for i, (n, nota, fase, pond) in enumerate(filas)},
+                                        'added_rows': [], 'deleted_rows': []}
+    return next(b for b in at.button if b.label == 'Usar estas notas').click().run()
+
+
+def test_la_tabla_inicial_no_tiene_celdas_none(app, monkeypatch):
+    sin_google(monkeypatch)
+    at = app('nota_admision')
+    editor = at.dataframe[0].value
+    assert not editor.isna().any().any() and not editor.isin(['None']).any().any()
+    assert list(editor['Nota']) == [''] * len(editor)
+    config = json.loads(at.dataframe[0].proto.columns)
+    assert config['Nota']['type_config']['type'] == 'text' and config['Nota']['type_config']['validate'] == PATRON_NOTA     # texto con coma
+
+
+def test_la_nota_con_punto_se_guarda_como_numero_y_se_muestra_con_coma(app, monkeypatch):
+    sin_google(monkeypatch)
+    at = app('nota_admision')
+    guardar_notas(at, [('Matemáticas II', '8.5', 'acceso', '0,2'), ('Física', '7,25', 'admisión', None)], '8.5')
+    assert not at.exception
+    materias = at.session_state.notas_manuales['materias']
+    assert [(m['asignatura'], m['nota']) for m in materias] == [('Matemáticas II', 8.5), ('Física', 7.25)]
+    # tras guardar, lo que se ve es siempre la coma: en la tabla y en la media
+    assert list(at.dataframe[0].value['Nota'])[:2] == ['8,5', '7,25']
+    assert at.text_input(key='media_notas').value == '8,5'
+    assert any('Notas guardadas' in s.value for s in at.success)
+
+
+def test_la_media_con_punto_se_muestra_con_coma_y_el_calculo_la_entiende(app, monkeypatch):
+    sin_google(monkeypatch)
+    at = app('nota_admision')
+    filas = [('Acceso 1', '8', 'acceso', None), ('Acceso 2', '8', 'acceso', None), ('Acceso 3', '7.74', 'acceso', None),
+             ('Matemáticas II', '8.5', 'acceso', '0,2'), ('Física', '7,5', 'admisión', '0,2')]
+    guardar_notas(at, filas, '8.5')
+    assert at.text_input(key='media_notas').value == '8,5'
+    at.chat_input[0].set_value('calcula mi nota de admisión').run()
+    assert any('11,524' in t and 'las notas introducidas a mano' in t for t in textos(at))
+
+
+def test_una_nota_fuera_de_rango_da_error_y_no_se_guarda(app, monkeypatch):
+    sin_google(monkeypatch)
+    at = app('nota_admision')
+    guardar_notas(at, [('Física', '11', 'acceso', None)], '8')
+    assert at.session_state.notas_manuales is None and any('0 a 10' in e.value and 'Física' in e.value for e in at.error)
+
+
+def test_una_media_que_no_vale_da_error_y_no_se_guarda(app, monkeypatch):
+    sin_google(monkeypatch)
+    at = app('nota_admision')
+    guardar_notas(at, [('Física', '8', 'acceso', None)], 'abc')
+    assert at.session_state.notas_manuales is None and any('La nota media' in e.value for e in at.error)
+
+
+def test_lo_editado_despues_de_guardar_se_suma_a_la_tabla_normalizada(app, monkeypatch):
+    sin_google(monkeypatch)
+    at = app('nota_admision')
+    guardar_notas(at, [('Física', '8.5', 'acceso', None)], '')
+    at.session_state['editor_notas'] = {'edited_rows': {1: {'Asignatura': 'Inglés', 'Nota': '9'}}, 'added_rows': [], 'deleted_rows': []}
+    next(b for b in at.button if b.label == 'Usar estas notas').click().run()
+    assert [(m['asignatura'], m['nota']) for m in at.session_state.notas_manuales['materias']] == [('Física', 8.5), ('Inglés', 9.0)]

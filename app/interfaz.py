@@ -19,7 +19,8 @@ from app.agentes import plan, plan_calendario  # noqa: E402
 from app.agentes.traza import Traza, fila_tabla  # noqa: E402
 from app.agentes.verificador import correo_valido, marcadores  # noqa: E402
 from app.mcp_servers import comun  # noqa: E402
-from app.tabla_notas import ANCHOS_TABLA, FASES, PONDERACIONES, tabla_a_notas, tabla_vacia  # noqa: E402
+from app.tabla_notas import (ANCHOS_TABLA, FASES, PATRON_NOTA, PONDERACIONES, con_coma, nota_a_float, normalizar_tabla,  # noqa: E402
+                             tabla_a_notas, tabla_vacia)
 
 
 
@@ -46,34 +47,51 @@ def iniciar_sesion():
 
 
 def formulario_notas():
-    """Entrada manual de notas en el área principal: alternativa a leerlas de Drive. Devuelve el diccionario o None si no se envió."""
+    """Entrada manual de notas en el área principal: alternativa a leerlas de Drive. Devuelve (diccionario, tabla normalizada) o None
+    si no se envió o hay un dato que no vale. Las notas y la media se escriben con coma o punto y se muestran siempre con coma."""
+    ss = st.session_state
+    if ss.get('normalizar'):
+        # antes de crear los widgets: vaciar lo editado y mostrar la tabla y la media ya con coma (la tabla guardada pasa a ser la base)
+        ss.pop('editor_notas', None)
+        ss['media_notas'] = ss.pop('media_normalizada', '')
+        ss.normalizar = False
+    base = ss.get('tabla_notas')
     with st.form('form_notas'):
-        st.caption('Una fila por asignatura (con el botón + o la última fila puedes añadir más). '
+        st.caption('Una fila por asignatura (con el botón + o la última fila puedes añadir más). Las notas, con coma o punto (8,5 u 8.5). '
                    'La ponderación (0, 0,1 o 0,2) solo cuenta en la fase de admisión y en la materia obligatoria de modalidad de la fase de acceso.')
-        media = st.number_input('Nota media de Bachillerato (0-10, sin Religión)', 0.0, 10.0, value=None, step=0.01, format='%.2f',
-                                key='media_notas')
+        media = st.text_input('Nota media de Bachillerato (0-10, sin Religión)', key='media_notas')
         tabla = st.data_editor(
-            tabla_vacia(), key='editor_notas', num_rows='dynamic', hide_index=True, width='stretch',
+            tabla_vacia() if base is None else base, key='editor_notas', num_rows='dynamic', hide_index=True, width='stretch',
             column_config={
                 'Asignatura': st.column_config.TextColumn('Asignatura', help='Por ejemplo: Matemáticas II', width=ANCHOS_TABLA['Asignatura']),
-                'Nota': st.column_config.NumberColumn('Nota', min_value=0.0, max_value=10.0, step=0.01, format='%.2f', width=ANCHOS_TABLA['Nota']),
+                'Nota': st.column_config.TextColumn('Nota', validate=PATRON_NOTA, help='Con coma: 8,5', width=ANCHOS_TABLA['Nota']),
                 'Fase': st.column_config.SelectboxColumn('Fase', options=FASES, width=ANCHOS_TABLA['Fase']),
                 'Ponderación': st.column_config.SelectboxColumn('Ponderación', options=PONDERACIONES, width=ANCHOS_TABLA['Ponderación']),
                 'Segunda lengua': st.column_config.CheckboxColumn('Segunda lengua', help='Marca la segunda lengua extranjera', width=ANCHOS_TABLA['Segunda lengua']),
             })
         enviado = st.form_submit_button('Usar estas notas')
-    if enviado:
-        return tabla_a_notas(tabla, media)
-    return None
+    if not enviado:
+        return None
+    try:
+        m = nota_a_float(media, 'Bachillerato') if media.strip() else None
+        datos = tabla_a_notas(tabla, con_coma(media) or None)
+    except ValueError as e:
+        st.error(str(e).replace('La nota de Bachillerato', 'La nota media'))
+        return None
+    ss.media_normalizada = con_coma(media)
+    return datos, normalizar_tabla(tabla)
 
 
 def zona_notas_manuales():
     ss = st.session_state
     with st.expander('Introducir mis notas a mano', expanded=ss.notas_manuales is None):
-        datos = formulario_notas()
-        if datos is not None:
-            ss.notas_manuales = datos
+        if ss.pop('aviso_notas', False):
             st.success('Notas guardadas para esta sesión. Pídeme que calcule tu nota de admisión.')
+        r = formulario_notas()
+        if r is not None:
+            ss.notas_manuales, ss.tabla_notas = r
+            ss.normalizar, ss.aviso_notas = True, True
+            st.rerun()          # se vuelve a pintar con las notas y la media con coma
         if ss.notas_manuales is not None and st.button('Olvidar mis notas'):
             ss.notas_manuales = None
             st.rerun()

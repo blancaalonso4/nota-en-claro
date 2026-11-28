@@ -327,3 +327,22 @@ def test_pedir_otro_plan_reemplaza_la_propuesta_pendiente(app):
     assert [s for s in at.subheader if 'Plan de estudio pendiente' in s.value] and \
         any(m.value == PREGUNTA_SUSTITUIR.format(n=4) for m in at.markdown)
     assert not any(m.value == PREGUNTA_SUSTITUIR.format(n=6) for m in at.markdown if m.value.startswith('Ya tienes'))
+
+
+def test_la_traza_muestra_los_campos_del_plan_y_ninguna_celda_dice_none(app):
+    at = pedir_plan(app, existentes=6)
+    next(b for b in at.button if b.label == 'Sustituir mi plan').click().run()
+    filas = at.dataframe[-1].value
+    assert 'detalle' in filas.columns
+    paso = filas[(filas['herramienta'] == 'aplicar_plan_estudio') & (filas['detalle'] != '')].iloc[-1]
+    for trozo in ('existentes=6', 'borrados=6', 'no_borrados=0', 'creados=1', 'calendario=Nota en Claro · Estudio',
+                  'calendario_id=CAL', 'confirmado_por_usuario=sí'):
+        assert trozo in paso['detalle']
+    assert 'Física' not in paso['detalle'] and '2026' not in paso['detalle']      # nunca títulos ni fechas
+    assert not filas.isin(['None']).any().any() and not filas.isna().any().any()
+
+
+def test_cancelar_deja_cancelado_en_el_detalle_de_la_traza(app):
+    at = pedir_plan(app, existentes=6)
+    next(b for b in at.button if b.label == 'Cancelar').click().run()
+    assert any('cancelado=sí' in d for d in at.dataframe[-1].value['detalle'])

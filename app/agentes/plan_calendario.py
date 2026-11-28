@@ -64,3 +64,25 @@ def cancelar(traza, agente: str = 'interfaz') -> str:
     traza.registrar('herramienta', agente, herramienta='aplicar_plan_estudio', permiso='confirmar', cancelado=True,
                     confirmado_por_usuario=False, calendario=ETIQUETA_CALENDARIO)
     return TEXTO_CANCELADO
+
+
+def aplicar_pendiente(estado, puente, traza, *, zona: str, agente: str = 'interfaz') -> ResultadoAplicar | None:
+    """«Sustituir mi plan»: cada propuesta se aplica EXACTAMENTE una vez, aunque el botón se pulse varias veces.
+
+    Antes de llamar al puente se SACA la propuesta de `estado['plan_pendiente']`: una segunda pulsación (Streamlit
+    relanza el script mientras el primero sigue trabajando) ya no la encuentra y no hace nada (devuelve None).
+    `estado` es `st.session_state` o cualquier dict."""
+    p = estado.get('plan_pendiente')
+    if not p:
+        return None
+    estado['plan_pendiente'] = None
+    return aplicar(puente, traza, p['eventos'], confirmado=True, zona=zona, huecos=p.get('huecos'), dias=p.get('dias', 7),
+                   franja=p.get('franja'), agente=agente)
+
+
+def cancelar_pendiente(estado, traza, agente: str = 'interfaz') -> str | None:
+    """«Cancelar»: retira la propuesta pendiente y anota el paso; si ya no hay propuesta, no hace nada."""
+    if not estado.get('plan_pendiente'):
+        return None
+    estado['plan_pendiente'] = None
+    return cancelar(traza, agente)

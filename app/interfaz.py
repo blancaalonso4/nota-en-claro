@@ -16,7 +16,7 @@ import streamlit as st  # noqa: E402
 
 from app import servicios  # noqa: E402
 from app.agentes import plan, plan_calendario  # noqa: E402
-from app.agentes.traza import Traza  # noqa: E402
+from app.agentes.traza import Traza, fila_tabla  # noqa: E402
 from app.agentes.verificador import correo_valido, marcadores  # noqa: E402
 from app.mcp_servers import comun  # noqa: E402
 from app.tabla_notas import ANCHOS_TABLA, FASES, PONDERACIONES, tabla_a_notas, tabla_vacia  # noqa: E402
@@ -171,14 +171,16 @@ def tarjeta_plan(recursos):
         st.markdown('Plan propuesto:\n' + plan.lineas_eventos(p['eventos']))
         c1, c2 = st.columns(2)
         if c1.button('Sustituir mi plan', type='primary'):
-            ap = plan_calendario.aplicar(recursos.puente, ss.traza, p['eventos'], confirmado=True, zona=comun.zona_horaria(),
-                                         huecos=p.get('huecos'), dias=p.get('dias', 7), agente='interfaz')
-            ss.mensajes.append(('assistant', ap.texto))
-            ss.plan_pendiente = None
+            # la propuesta sale de ss.plan_pendiente ANTES de llamar a Google: una segunda pulsación no la aplica otra vez
+            with st.spinner('Aplicando tu plan… (puede tardar unos 20 segundos)'):
+                ap = plan_calendario.aplicar_pendiente(ss, recursos.puente, ss.traza, zona=comun.zona_horaria())
+                if ap is not None:
+                    ss.mensajes.append(('assistant', ap.texto))
             st.rerun()
         if c2.button('Cancelar'):
-            ss.mensajes.append(('assistant', plan_calendario.cancelar(ss.traza)))
-            ss.plan_pendiente = None
+            texto = plan_calendario.cancelar_pendiente(ss, ss.traza)
+            if texto:
+                ss.mensajes.append(('assistant', texto))
             st.rerun()
 
 
@@ -191,8 +193,9 @@ def panel_traza():
         tot = t.totales()
         st.caption(f"{tot['pasos']} pasos · {tot['llamadas_modelo']} llamadas al modelo · {tot['tokens_entrada']} tokens de entrada · "
                    f"{tot['tokens_salida']} de salida · {tot['segundos']} s · {tot['fallos']} fallos · registro: `logs/{t.archivo.name}`")
-        cols = ['paso', 'agente', 'tipo', 'herramienta', 'permiso', 'tokens_entrada', 'tokens_salida', 'segundos', 'fallo', 'reintento', 'error']
-        st.dataframe([{c: p.get(c) for c in cols} for p in t.pasos], width='stretch', hide_index=True)
+        cols = ['paso', 'agente', 'tipo', 'herramienta', 'permiso', 'tokens_entrada', 'tokens_salida', 'segundos', 'fallo', 'reintento',
+                'detalle', 'error']
+        st.dataframe([fila_tabla(p, cols) for p in t.pasos], width='stretch', hide_index=True)
 
 
 def atender(recursos, peticion: str):

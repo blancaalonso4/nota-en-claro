@@ -103,3 +103,43 @@ def test_propuesta_caducada_la_para_el_verificador_sin_llamar_al_servidor(tmp_pa
         assert traza.pasos[-1]['fallo'] is True
     finally:
         puente.cerrar()
+
+
+# --- 1A-fix: cada propuesta se aplica exactamente una vez ---------------------------------------------------------------------
+
+def test_dos_pulsaciones_de_sustituir_aplican_el_plan_una_sola_vez(tmp_path):
+    puente = PuenteFalso(existentes=6)
+    estado = {'plan_pendiente': {'eventos': PROPUESTA, 'huecos': HUECOS, 'dias': 7, 'existentes': 6}}
+    traza = Traza(tmp_path, sesion='dp')
+    primera = pc.aplicar_pendiente(estado, puente, traza, zona=ZONA)
+    segunda = pc.aplicar_pendiente(estado, puente, traza, zona=ZONA)          # el segundo clic, con el primero aún en curso
+    assert primera is not None and primera.borrados == 6
+    assert segunda is None
+    assert [c['confirmado'] for c in puente.llamadas] == [True]                # UNA sola llamada a aplicar_plan
+    assert [p['herramienta'] for p in traza.pasos] == ['aplicar_plan_estudio'] and estado['plan_pendiente'] is None
+
+
+def test_la_propuesta_sale_del_estado_antes_de_llamar_al_puente(tmp_path):
+    estado = {'plan_pendiente': {'eventos': PROPUESTA, 'huecos': HUECOS, 'dias': 7, 'existentes': 6}}
+    vistos = []
+
+    class Espia(PuenteFalso):
+        def aplicar_plan(self, *a, **kw):
+            vistos.append(estado['plan_pendiente'])       # lo que vería una segunda pulsación en pleno trabajo
+            return super().aplicar_plan(*a, **kw)
+    pc.aplicar_pendiente(estado, Espia(existentes=6), Traza(tmp_path, sesion='es'), zona=ZONA)
+    assert vistos == [None]
+
+
+def test_cancelar_dos_veces_anota_un_solo_paso(tmp_path):
+    estado = {'plan_pendiente': {'eventos': PROPUESTA, 'existentes': 6}}
+    traza = Traza(tmp_path, sesion='c2')
+    assert pc.cancelar_pendiente(estado, traza) == pc.TEXTO_CANCELADO
+    assert pc.cancelar_pendiente(estado, traza) is None
+    assert len(traza.pasos) == 1 and estado['plan_pendiente'] is None
+
+
+def test_sin_propuesta_pendiente_no_hace_nada(tmp_path):
+    puente = PuenteFalso(existentes=6)
+    assert pc.aplicar_pendiente({'plan_pendiente': None}, puente, Traza(tmp_path, sesion='n'), zona=ZONA) is None
+    assert puente.llamadas == []

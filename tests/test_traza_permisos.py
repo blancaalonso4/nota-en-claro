@@ -136,3 +136,12 @@ def test_aplicar_plan_estudio_exige_confirmacion_y_no_se_ofrece_al_modelo():
     assert all('aplicar_plan_estudio' not in hs for hs in permisos.HERRAMIENTAS_POR_INTENCION.values())
     d = decidir('aplicar_plan_estudio', Contexto('plan_estudio'))
     assert not d.permitida and d.permiso == CONFIRMAR
+
+
+def test_fila_de_la_traza_sin_none_y_con_detalle():
+    from app.agentes.traza import detalle_paso, fila_tabla
+    paso = {'paso': 1, 'agente': 'coordinador', 'tipo': 'modelo', 'herramienta': None, 'permiso': None, 'existentes': 6, 'borrados': 0,
+            'cancelado': True, 'confirmado_por_usuario': False, 'calendario': ''}
+    fila = fila_tabla(paso, ['paso', 'herramienta', 'permiso', 'detalle'])
+    assert fila == {'paso': 1, 'herramienta': '', 'permiso': '', 'detalle': 'existentes=6 · borrados=0 · confirmado_por_usuario=no · cancelado=sí'}
+    assert detalle_paso({'paso': 2}) == ''

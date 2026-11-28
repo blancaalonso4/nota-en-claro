@@ -24,6 +24,29 @@ def resumen_argumentos(args: dict | None) -> dict:
     return {k: (len(v) if isinstance(v, (str, list, dict)) else type(v).__name__) for k, v in args.items()}
 
 
+# Campos de un paso que no tienen columna propia en la tabla: se resumen en la columna «detalle» (sin títulos, fechas ni contenido).
+CAMPOS_DETALLE = ('existentes', 'borrados', 'no_borrados', 'creados', 'calendario', 'calendario_id', 'confirmado_por_usuario', 'cancelado')
+
+
+def detalle_paso(paso: dict) -> str:
+    """Resumen legible de los campos extra de un paso: «existentes=6 · borrados=6 · confirmado_por_usuario=sí». Vacío si no hay ninguno."""
+    trozos = []
+    for c in CAMPOS_DETALLE:
+        v = paso.get(c)
+        if v is None or v == '':
+            continue
+        trozos.append(f"{c}={'sí' if v is True else 'no' if v is False else v}")
+    return ' · '.join(trozos)
+
+
+def fila_tabla(paso: dict, columnas: list[str]) -> dict:
+    """Una fila de la tabla de la traza: las celdas vacías van como texto vacío, nunca «None»; «detalle» resume los campos extra."""
+    fila = {c: ('' if paso.get(c) is None else paso.get(c)) for c in columnas if c != 'detalle'}
+    if 'detalle' in columnas:
+        fila['detalle'] = detalle_paso(paso)
+    return fila
+
+
 class Traza:
     def __init__(self, carpeta: Path | None = None, sesion: str | None = None):
         self.carpeta = Path(carpeta) if carpeta else DIR_LOGS

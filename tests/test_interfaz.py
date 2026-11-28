@@ -659,3 +659,30 @@ def test_que_nota_necesito_sin_notas_lo_dice_y_no_calcula(app):
     calcular_necesito(at, '12')                       # fuente «Hoja de Google» y aún no cargada
     assert any('Cargar mis notas de la hoja' in w.value for w in at.warning)
     assert not getattr(app.puente, 'lecturas', 0)     # no lee la hoja por su cuenta
+
+
+# --- cuenta atrás hasta la PAU (2.8) ---------------------------------------------------------------------------------------------
+
+def con_fecha(at, fecha):
+    at.session_state['fecha_pau'] = fecha
+    return at.run()
+
+
+def test_sin_fecha_no_se_muestra_nada_de_la_cuenta_atras(app):
+    at = app('nota_admision')
+    assert not at.metric and not any('primer examen' in w.value for w in at.warning)
+    assert [d.label for d in at.sidebar.date_input] == ['Fecha de tu primer examen de la PAU']
+
+
+def test_fecha_futura_muestra_los_dias_y_la_pasada_avisa(app):
+    from datetime import timedelta
+    from app import cuenta_atras
+    at = app('nota_admision')
+    con_fecha(at, cuenta_atras.hoy() + timedelta(days=10))
+    assert [(m.label, m.value) for m in at.metric] == [('Días para tu primer examen', '10')]
+    con_fecha(at, cuenta_atras.hoy() - timedelta(days=1))
+    assert not at.metric and any('Esa fecha ya ha pasado (hace 1 días)' in w.value for w in at.warning)
+    con_fecha(at, cuenta_atras.hoy())
+    assert any('¡Hoy es tu primer examen!' in s.value for s in at.success)
+    con_fecha(at, None)
+    assert not at.metric and not at.warning

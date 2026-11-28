@@ -17,7 +17,7 @@ import streamlit as st  # noqa: E402
 import altair as alt  # noqa: E402
 import pandas as pd  # noqa: E402
 
-from app import panel_notas, peticiones, servicios  # noqa: E402
+from app import cuenta_atras, panel_notas, peticiones, servicios  # noqa: E402
 from app.agentes import plan, plan_calendario  # noqa: E402
 from app.agentes.traza import Traza, fila_tabla  # noqa: E402
 from app.agentes.verificador import correo_valido, marcadores  # noqa: E402
@@ -50,6 +50,7 @@ def iniciar_sesion():
         ss.plan_pendiente = None  # plan propuesto que sustituiría al que ya hay en el calendario (espera confirmación)
         ss.notas_manuales = None
         ss.notas_hoja = None      # notas leídas de la hoja con el botón del panel (solo esta sesión; no se vuelven a leer en cada recarga)
+        ss.fecha_pau = None       # fecha del primer examen de la PAU (la escribe el estudiante; solo esta sesión del navegador)
         ss.franja = dict(plan.FRANJA_POR_DEFECTO)   # horas de estudio (solo esta sesión del navegador, no se guarda)
         ss.contacto_manual = None   # nombre del estudiante, del orientador y correo del orientador (alternativa a la hoja de Drive)
 
@@ -250,6 +251,28 @@ def barra_lateral(recursos):
                    'La simulación a mano sirve para probar escenarios.')
         st.divider()
         seccion_franja()
+        st.divider()
+        seccion_pau()
+
+
+def seccion_pau():
+    """Barra lateral «Tu PAU»: la fecha de tu primer examen. Sin fecha no se muestra nada. La fecha no sale de ningún documento ni del modelo."""
+    st.subheader('Tu PAU')
+    st.date_input('Fecha de tu primer examen de la PAU', value=None, format='DD/MM/YYYY', key='fecha_pau')
+
+
+def cuenta_atras_cabecera():
+    """Arriba de la página: días que faltan (o aviso si la fecha ya pasó)."""
+    estado = cuenta_atras.estado_cuenta_atras(st.session_state.get('fecha_pau'))
+    if estado is None:
+        return
+    tipo, dias = estado
+    if tipo == 'futuro':
+        st.metric('Días para tu primer examen', dias)
+    elif tipo == 'hoy':
+        st.success('¡Hoy es tu primer examen!')
+    else:
+        st.warning(f'Esa fecha ya ha pasado (hace {dias} días): revisa la fecha de tu primer examen.')
 
 
 def seccion_franja():
@@ -394,6 +417,7 @@ def main():
     st.title('Nota en Claro')
     st.caption('Dudas sobre la PAU de Madrid con la fuente citada, cálculo de tu nota de admisión, plan de estudio, informes y correo a tu orientador.')
     barra_lateral(recursos)
+    cuenta_atras_cabecera()
     zona_notas_manuales()
     zona_panel_notas(recursos)
     zona_que_nota_necesito()

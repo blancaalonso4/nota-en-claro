@@ -625,3 +625,37 @@ def test_el_grafico_no_usa_dataframes_nuevos(app):
     at = app('nota_admision')
     boton(at, 'Cargar mis notas de la hoja').click().run()
     assert len(at.dataframe) == 2          # el editor es el primero y la traza el último, como siempre
+
+
+# --- ¿Qué nota necesito? (2.7) -----------------------------------------------------------------------------------------------
+
+def calcular_necesito(at, corte):
+    at.text_input[next(i for i, t in enumerate(at.text_input) if t.label == 'Nota de corte que buscas')].set_value(corte)
+    return boton(at, 'Calcular').click().run()
+
+
+def alertas(at):
+    return [e.value for e in at.warning] + [e.value for e in at.success] + [e.value for e in at.error]
+
+
+def test_que_nota_necesito_con_notas_a_mano_da_9_y_el_supuesto(app):
+    at = app('nota_admision')
+    at.radio(key='fuente_notas').set_value('Simulación a mano').run()
+    guardar_notas(at, [('Física', '8', 'acceso', '0,2')], '8')
+    calcular_necesito(at, '12')
+    assert any('9,000' in t and 'misma nota en todos los exámenes de la PAU' in t for t in alertas(at))
+
+
+def test_que_nota_necesito_imposible_con_14_5(app):
+    at = app('nota_admision')
+    at.radio(key='fuente_notas').set_value('Simulación a mano').run()
+    guardar_notas(at, [('Física', '8', 'acceso', '0,2')], '8')
+    calcular_necesito(at, '14,5')
+    assert any('Imposible' in w.value for w in at.warning)
+
+
+def test_que_nota_necesito_sin_notas_lo_dice_y_no_calcula(app):
+    at = app('nota_admision')
+    calcular_necesito(at, '12')                       # fuente «Hoja de Google» y aún no cargada
+    assert any('Cargar mis notas de la hoja' in w.value for w in at.warning)
+    assert not getattr(app.puente, 'lecturas', 0)     # no lee la hoja por su cuenta

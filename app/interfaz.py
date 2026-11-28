@@ -21,6 +21,8 @@ from app import panel_notas, peticiones, servicios  # noqa: E402
 from app.agentes import plan, plan_calendario  # noqa: E402
 from app.agentes.traza import Traza, fila_tabla  # noqa: E402
 from app.agentes.verificador import correo_valido, marcadores  # noqa: E402
+from app.agentes import nota_necesaria  # noqa: E402
+from app.agentes.nota_admision import a_decimal  # noqa: E402
 from app.mcp_servers import comun  # noqa: E402
 from app.tabla_notas import (ANCHOS_TABLA, OPCIONES_FASE, OPCIONES_PONDERACION, PATRON_NOTA, con_coma, nota_a_float, normalizar_tabla,  # noqa: E402
                              tabla_a_notas, tabla_vacia)
@@ -154,6 +156,47 @@ def zona_panel_notas(recursos):
         if sin_nota:
             st.markdown('**Sin nota:** ' + ', '.join(sin_nota))
         st.caption(f'Fuente: {origen}.')
+
+
+def zona_que_nota_necesito():
+    """Expander «¿Qué nota necesito?»: formulario propio (el número lo escribe el estudiante y lo lee Python; no pasa por el modelo).
+    La media de Bachillerato sale de la fuente del selector: las notas a mano guardadas o las de la hoja ya cargadas con el botón del panel."""
+    ss = st.session_state
+    hoja = FUENTE_DE.get(ss.get('fuente_notas')) == 'hoja'
+    with st.expander('¿Qué nota necesito?'):
+        st.caption('Dime la nota de admisión que buscas y las ponderaciones de tus dos materias, y te calculo la nota mínima que necesitas en la PAU.')
+        with st.form('form_necesito'):
+            corte = st.text_input('Nota de corte que buscas')
+            c1, c2 = st.columns(2)
+            a = c1.selectbox('Ponderación de la materia de modalidad (fase de acceso)', nota_necesaria_opciones(), index=2, key='pond_a')
+            b = c2.selectbox('Ponderación de la materia de la fase de admisión', nota_necesaria_opciones(), index=2, key='pond_b')
+            enviado = st.form_submit_button('Calcular')
+        if not enviado:
+            return
+        datos = ss.notas_hoja if hoja else ss.notas_manuales
+        if datos is None:
+            st.warning('Primero pulsa «Cargar mis notas de la hoja» en «Mis notas en gráfico».' if hoja else
+                       'Primero guarda tus notas a mano: rellena «Introducir mis notas a mano» (con la nota media) y pulsa «Usar estas notas».')
+            return
+        try:
+            media = a_decimal(datos.get('nota_media_bachillerato'))
+            objetivo = a_decimal(corte)
+            pa, pb = a_decimal(a), a_decimal(b)
+        except ValueError as e:
+            st.error(f'No entiendo ese número: {e}.')
+            return
+        if media is None or not 0 <= media <= 10:
+            st.warning('Falta la nota media de Bachillerato (entre 0 y 10) en tus notas: ponla y vuelve a calcular.')
+            return
+        if objetivo is None or objetivo < 0:
+            st.error('Escribe la nota de corte que buscas (por ejemplo 12,5).')
+            return
+        r = nota_necesaria.calcular_necesaria(media, objetivo, pa, pb)
+        (st.warning if r.estado != 'ok' else st.success)(nota_necesaria.explicar(r))
+
+
+def nota_necesaria_opciones():
+    return ['0', '0,1', '0,2']
 
 
 def zona_contacto():
@@ -353,6 +396,7 @@ def main():
     barra_lateral(recursos)
     zona_notas_manuales()
     zona_panel_notas(recursos)
+    zona_que_nota_necesito()
     zona_contacto()
     ss = st.session_state
     peticion = peticiones.descartar_repetida(ss, st.chat_input('Escribe tu petición'))

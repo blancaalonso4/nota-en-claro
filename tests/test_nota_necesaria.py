@@ -1,0 +1,54 @@
+"""«¿Qué nota necesito?» (app/agentes/nota_necesaria.py): los cinco ejemplos calculados a mano con las fórmulas del código."""
+from decimal import Decimal as D
+
+import pytest
+
+from app.agentes.nota_admision import FUENTES, a_decimal, fmt
+from app.agentes.nota_necesaria import SUPUESTO, calcular, explicar
+from app.rag.config import RAIZ
+from app.rag.troceado import normaliza
+
+
+def test_media_8_ponderaciones_02_objetivo_12_da_9():
+    r = calcular(8, 12, '0.2', '0.2')          # 4,8 + 0,4X + 0,4X + 0,4X... = 4,8 + 0,8X = 12 -> X = 9
+    assert r.estado == 'ok' and r.x == D('9.000') and fmt(r.x, 3) == '9,000'
+    assert 'necesitas sacar al menos **9,000**' in explicar(r)
+
+
+def test_objetivo_mayor_de_14_es_imposible_y_cita_el_maximo():
+    r = calcular(8, '14.5', '0.2', '0.2')
+    assert r.estado == 'imposible_14'
+    t = explicar(r)
+    assert 'Imposible' in t and 'máximo de 14 puntos' in t and FUENTES['maximo'][2] in t
+
+
+def test_sin_ponderaciones_no_se_llega_a_10_y_dice_el_maximo_8800():
+    r = calcular(8, 10, 0, 0)                  # 4,8 + 0,4·10 = 8,8
+    assert r.estado == 'imposible_maximo' and r.maximo == D('8.800')
+    assert 'el máximo que puedes sacar es 8,800' in explicar(r)
+
+
+def test_basta_con_4_el_minimo_de_la_pau():
+    r = calcular(9, 6, '0.2', '0.2')
+    assert r.x == D('4.000') and 'Basta con un 4' in explicar(r)
+
+
+def test_por_debajo_de_5_no_ponderan_y_sale_un_5_justo():
+    r = calcular(9, '8.5', '0.2', '0.2')
+    assert r.x == D('5.000') and r.salto_en_5
+    assert 'solo ponderan las materias con nota de 5 o más' in explicar(r)
+
+
+def test_la_respuesta_dice_el_supuesto_y_trae_citas_literales_de_los_documentos():
+    t = explicar(calcular(8, 12, '0.2', '0.2'))
+    assert SUPUESTO in t and 'Supongo que sacas la misma nota en todos los exámenes de la PAU, también en las dos materias que ponderan.' in t
+    for clave in ('pau', 'cau', 'formula'):
+        doc, _, cita = FUENTES[clave]
+        assert cita in t
+        texto = (RAIZ / 'data' / 'texto' / f'{doc}.txt').read_text(encoding='utf-8')
+        assert f' {normaliza(cita)} ' in f' {normaliza(texto)} '
+
+
+@pytest.mark.parametrize('escrito', ['12,5', '12.5'])
+def test_el_objetivo_se_lee_con_coma_y_con_punto(escrito):
+    assert calcular(8, a_decimal(escrito), '0.2', '0.2').x == D('9.630')       # 4,8 + 0,8X = 12,5 -> 9,625; con el redondeo de la fórmula llega desde 9,624 y se muestra 9,63

@@ -14,7 +14,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import streamlit as st  # noqa: E402
 
-from app import peticiones, servicios  # noqa: E402
+import altair as alt  # noqa: E402
+import pandas as pd  # noqa: E402
+
+from app import panel_notas, peticiones, servicios  # noqa: E402
 from app.agentes import plan, plan_calendario  # noqa: E402
 from app.agentes.traza import Traza, fila_tabla  # noqa: E402
 from app.agentes.verificador import correo_valido, marcadores  # noqa: E402
@@ -44,6 +47,7 @@ def iniciar_sesion():
         ss.trabajo = None         # petición que está trabajando ahora, en su propio hilo (ver app/peticiones.py)
         ss.plan_pendiente = None  # plan propuesto que sustituiría al que ya hay en el calendario (espera confirmación)
         ss.notas_manuales = None
+        ss.notas_hoja = None      # notas leídas de la hoja con el botón del panel (solo esta sesión; no se vuelven a leer en cada recarga)
         ss.franja = dict(plan.FRANJA_POR_DEFECTO)   # horas de estudio (solo esta sesión del navegador, no se guarda)
         ss.contacto_manual = None   # nombre del estudiante, del orientador y correo del orientador (alternativa a la hoja de Drive)
 
@@ -97,6 +101,59 @@ def zona_notas_manuales():
         if ss.notas_manuales is not None and st.button('Olvidar mis notas'):
             ss.notas_manuales = None
             st.rerun()
+
+
+COLOR_APROBADA, COLOR_SUSPENSA, COLOR_LINEA = '#2b6cb0', '#c05621', '#4a5568'      # azul (aprobada), naranja (suspensa), gris de la línea del 5
+
+
+def grafico_notas(filas: list[dict]):
+    """Barras horizontales: eje 0-10 fijo, color por aprobada/suspensa, línea en el 5 y tooltip con la nota con coma."""
+    df = pd.DataFrame(filas)
+    color = alt.Color('estado:N', legend=alt.Legend(title=None, orient='top'),
+                      scale=alt.Scale(domain=[panel_notas.APROBADA, panel_notas.SUSPENSA], range=[COLOR_APROBADA, COLOR_SUSPENSA]))
+    barras = alt.Chart(df).mark_bar(size=14, cornerRadiusTopRight=4, cornerRadiusBottomRight=4).encode(
+        y=alt.Y('asignatura:N', sort=None, title=None, axis=alt.Axis(labelLimit=220)),
+        x=alt.X('nota:Q', scale=alt.Scale(domain=[0, 10]), title='Nota (0-10)', axis=alt.Axis(values=list(range(0, 11)), grid=True)),
+        color=color,
+        tooltip=[alt.Tooltip('asignatura:N', title='Asignatura'), alt.Tooltip('nota_texto:N', title='Nota'),
+                 alt.Tooltip('fase:N', title='Fase'), alt.Tooltip('estado:N', title='Estado')])
+    linea = alt.Chart(pd.DataFrame({'x': [panel_notas.APROBADO]})).mark_rule(color=COLOR_LINEA, strokeDash=[4, 3], strokeWidth=1.5).encode(x='x:Q')
+    return (barras + linea).properties(height=max(120, 34 * len(df) + 40))
+
+
+def zona_panel_notas(recursos):
+    """Expander «Mis notas en gráfico». La fuente es la del selector: «Simulación a mano» usa las notas guardadas en la sesión; «Hoja de Google»
+    las lee solo al pulsar el botón (una llamada de Python al puente, registrada en la traza), nunca en cada recarga."""
+    ss = st.session_state
+    hoja = FUENTE_DE.get(ss.get('fuente_notas')) == 'hoja'
+    with st.expander('Mis notas en gráfico'):
+        if hoja:
+            if st.button('Cargar mis notas de la hoja'):
+                with st.spinner('Leyendo tu hoja…'):
+                    r = recursos.puente.llamar('leer_notas')
+                ss.traza.registrar('herramienta', 'interfaz', herramienta='leer_notas', permiso='automatico', segundos=r.segundos,
+                                   fallo=not r.ok, error=(r.detalle or r.mensaje) if not r.ok else '', reintento=r.reintentos > 0)
+                if r.ok:
+                    ss.notas_hoja = r.datos
+                else:
+                    st.error(r.mensaje)
+            datos, origen = ss.notas_hoja, 'tu hoja de Google «Mis notas»'
+            if datos is None:
+                st.caption('Pulsa «Cargar mis notas de la hoja» para verlas aquí.')
+                return
+        else:
+            datos, origen = ss.notas_manuales, 'las notas introducidas a mano'
+            if datos is None:
+                st.caption('Aún no has guardado notas a mano: rellena la tabla «Introducir mis notas a mano» y pulsa «Usar estas notas».')
+                return
+        filas, sin_nota = panel_notas.filas_grafico(datos)
+        if filas:
+            st.altair_chart(grafico_notas(filas), width='stretch')
+        else:
+            st.caption('No hay ninguna asignatura con nota.')
+        if sin_nota:
+            st.markdown('**Sin nota:** ' + ', '.join(sin_nota))
+        st.caption(f'Fuente: {origen}.')
 
 
 def zona_contacto():
@@ -295,6 +352,7 @@ def main():
     st.caption('Dudas sobre la PAU de Madrid con la fuente citada, cálculo de tu nota de admisión, plan de estudio, informes y correo a tu orientador.')
     barra_lateral(recursos)
     zona_notas_manuales()
+    zona_panel_notas(recursos)
     zona_contacto()
     ss = st.session_state
     peticion = peticiones.descartar_repetida(ss, st.chat_input('Escribe tu petición'))

@@ -354,3 +354,9 @@ Prueba hecha a mano por el equipo el 2026-11-26 (**observada**, una vez cada cas
 - **Descartadas:** solo sacar la petición del estado antes de procesarla (el script viejo sigue bloqueado y su resultado se pierde: comprobado en el navegador); capturar la excepción de recarga y seguir (la salida del `st.spinner` también interrumpe).
 - **Traza de «Cancelar»:** «detalle» pasa justo después de «herramienta» y ancho (420 px). La causa de que no se viera: `fila_tabla` ponía «detalle» siempre la última y la tabla sigue el orden de las claves. El mensaje «No he cambiado tu calendario: tu plan anterior sigue igual.» sí sale en la prueba en navegador (medido); la ausencia en la prueba manual coincide con la petición duplicada, que dejaba la tarjeta y el chat en un estado incoherente.
 - **Tests (medido):** ver el mensaje del commit.
+
+## 2026-11-28 · Sesión 8 · Fase 2, punto 2.6: panel «Mis notas en gráfico»
+- **Decisión:** expander con un gráfico `st.altair_chart` (barras horizontales, eje 0-10 fijo, color por aprobada/suspensa, línea discontinua en el 5, tooltip con la nota con coma). Las filas salen de `app/panel_notas.py` (sin Streamlit). Fuente = el selector 1.3: «Simulación a mano» usa `ss.notas_manuales`; «Hoja de Google» solo lee con el botón «Cargar mis notas de la hoja» (una llamada `leer_notas` de Python, anotada en la traza; nunca en cada recarga).
+- **Por qué:** Altair 6.3.0 ya viene con Streamlit (medido con `import`); permite dominio fijo, color y línea de referencia. Sin `st.dataframe` en el panel: el editor sigue siendo el primer `dataframe` y la traza el último (comprobado en un test).
+- **Descartadas:** `st.bar_chart` (sin línea ni dominio fijo); leer la hoja en cada recarga (una llamada a Google por cada toque).
+- **Color:** azul y naranja con distinto tono y luminosidad (un aprobado y un suspenso no dependen solo del color: la leyenda, la línea del 5 y el tooltip lo dicen).

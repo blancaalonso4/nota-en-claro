@@ -79,7 +79,13 @@ class PuenteFalso:
         self.cuerpos.append(cuerpo)
         return ResultadoLlamada(True, datos={'enviado': True}, segundos=0.4)
 
+    NOTAS_HOJA = {'nota_media_bachillerato': 8, 'materias': [{'asignatura': 'Física', 'nota': 8.5, 'fase': 'acceso'},
+                                                              {'asignatura': 'Historia', 'nota': 4.5, 'fase': ''}, {'asignatura': 'Dibujo', 'nota': ''}]}
+
     def llamar(self, nombre, args=None):
+        if nombre == 'leer_notas':
+            self.lecturas = getattr(self, 'lecturas', 0) + 1
+            return ResultadoLlamada(True, datos=self.NOTAS_HOJA, segundos=0.1)
         return ResultadoLlamada(True, datos={'url': 'https://docs.google.com/spreadsheets/d/H1', 'creada': True})
 
 
@@ -582,3 +588,40 @@ def test_con_env_example_vacio_no_hay_valor_por_defecto(monkeypatch):
         monkeypatch.setenv(k, '')
     c = contacto.desde_env()
     assert (c.nombre_estudiante, c.nombre_orientador, c.correo_orientador) == ('', '', '') and not c.correo_ok
+
+
+# --- panel de notas en gráfico (2.6) -------------------------------------------------------------------------------------------
+
+def graficos(at):
+    return at.get('arrow_vega_lite_chart') + at.get('vega_lite_chart')
+
+
+def boton(at, etiqueta):
+    return next(b for b in at.button if b.label == etiqueta)
+
+
+def test_el_grafico_aparece_con_notas_a_mano_y_nombra_la_fuente(app):
+    at = app('nota_admision')
+    at.radio(key='fuente_notas').set_value('Simulación a mano').run()
+    assert not graficos(at) and any('Aún no has guardado notas a mano' in c.value for c in at.caption)
+    guardar_notas(at, [('Física', '8.5', 'acceso', '0,2')], '8,5')
+    assert len(graficos(at)) == 1 and any('las notas introducidas a mano' in c.value for c in at.caption)
+    assert not any('Cargar mis notas de la hoja' == b.label for b in at.button)
+
+
+def test_cargar_notas_de_la_hoja_llama_una_vez_a_leer_notas_y_no_en_cada_recarga(app):
+    at = app('nota_admision')
+    assert not graficos(at) and getattr(app.puente, 'lecturas', 0) == 0
+    boton(at, 'Cargar mis notas de la hoja').click().run()
+    at.run()
+    at.run()
+    assert app.puente.lecturas == 1 and len(graficos(at)) == 1
+    assert any('Sin nota:' in m.value and 'Dibujo' in m.value for m in at.markdown)
+    assert any('tu hoja de Google' in c.value for c in at.caption)
+    assert any(p.get('herramienta') == 'leer_notas' and p.get('agente') == 'interfaz' for p in at.session_state.traza.pasos)
+
+
+def test_el_grafico_no_usa_dataframes_nuevos(app):
+    at = app('nota_admision')
+    boton(at, 'Cargar mis notas de la hoja').click().run()
+    assert len(at.dataframe) == 2          # el editor es el primero y la traza el último, como siempre

@@ -376,3 +376,9 @@ Prueba hecha a mano por el equipo el 2026-11-26 (**observada**, una vez cada cas
 - **Contraste (medido, fórmula WCAG 2.x con un script propio):** texto sobre fondo blanco 16,32:1; sobre `#eef2f7` 14,52:1; blanco sobre el azul 5,42:1; azul sobre blanco 5,42:1 y sobre `#eef2f7` 4,82:1; naranja del gráfico (`#c05621`) sobre blanco 4,57:1. Todos ≥ 4,5:1. Falta la validación a ojo del equipo en la prueba manual.
 - **Comprobado en el navegador (página de prueba con servicios simulados):** el tema se aplica y el gráfico se ve bien con `height=alt.Step(34)`; con una altura total fija las barras salían aplastadas en una sola fila (corregido).
 - **Descartadas:** `st.tabs`; CSS inyectado (frágil entre versiones de Streamlit). `.gitignore` no excluye `.streamlit/` (comprobado).
+
+## 2026-11-29 · Sesión 12 · «¿Qué nota necesito?» con dos decimales
+- **Decisión:** la nota necesaria se muestra con **dos decimales**, redondeada hacia arriba (12,5 → «9,63»; antes «9,630»), y la explicación cita el art. 14.1 del RD 534/2024 (`FUENTES['ejercicio']`, comprobada en los tests contra `data/texto/doc07.txt`). La nota de admisión sigue con tres decimales.
+- **Por qué (medido, búsqueda de «decimal» en `data/texto`):** el corpus lo confirma en dos documentos: doc07, art. 14.1 («Cada uno de los ejercicios que comprenden la prueba de acceso se calificará de 0 a 10 puntos, con dos cifras decimales») y doc13 (UPM: «Todos los ejercicios se calificarán de 0 a 10 puntos, con dos decimales»). La media de la prueba (art. 14.2), la CAU (art. 15.1) y la nota de admisión llevan tres cifras (doc07).
+- **Descartada:** mantener tres decimales (una nota de examen con milésimas no existe: el estudiante no puede sacar un 9,630).
+- **Tests:** 9,00; 4,00; 5,00; 9,63 con coma y con punto; el máximo imposible sigue en 8,800.

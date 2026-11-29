@@ -25,6 +25,8 @@ FASES = ('acceso', 'admision')
 FUENTES: dict[str, tuple[str, str, str]] = {
     'pau': ('doc07', 'Real Decreto 534/2024, art. 14.2',
             'Esta calificación deberá ser igual o superior a cuatro puntos'),
+    'ejercicio': ('doc07', 'Real Decreto 534/2024, art. 14.1',
+                  'Cada uno de los ejercicios que comprenden la prueba de acceso se calificará de 0 a 10 puntos, con dos cifras decimales'),
     'cau': ('doc07', 'Real Decreto 534/2024, art. 15.1',
             'media ponderada del 60 por ciento de la nota media de Bachillerato'),
     'formula': ('doc06', 'Acuerdo de las universidades públicas de Madrid 2026-2027, §6',

@@ -643,7 +643,7 @@ def test_que_nota_necesito_con_notas_a_mano_da_9_y_el_supuesto(app):
     at.radio(key='fuente_notas').set_value('Simulación a mano').run()
     guardar_notas(at, [('Física', '8', 'acceso', '0,2')], '8')
     calcular_necesito(at, '12')
-    assert any('9,000' in t and 'misma nota en todos los exámenes de la PAU' in t for t in alertas(at))
+    assert any('9,00' in t and '9,000' not in t and 'misma nota en todos los exámenes de la PAU' in t for t in alertas(at))
 
 
 def test_que_nota_necesito_imposible_con_14_5(app):

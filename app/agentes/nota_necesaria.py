@@ -3,7 +3,7 @@
 Supuesto (decidido por el equipo el 28-11): la MISMA nota X en todos los exámenes de la PAU, incluidas las dos materias que ponderan
 (la de modalidad de la fase de acceso, con la ponderación `a`, y una de la fase de admisión, con `b`). Se reutiliza `nota_admision.calcular`
 (mismas fórmulas, redondeos y mínimos: PAU >= 4, CAU >= 5, ponderan solo materias >= 5, máximo 14) y se busca por bisección la X mínima,
-en milésimas (y se devuelve redondeada hacia arriba a centésimas: con el redondeo a tres decimales de la fórmula, por ejemplo, un 8,999 ya da 12,000 y se dice «9,000»), tal que la nota de admisión sea >= objetivo. La nota de admisión no decrece al subir X, así que la bisección es válida.
+en milésimas, y se devuelve redondeada hacia arriba a CENTÉSIMAS porque cada ejercicio de la PAU se califica con dos cifras decimales (RD 534/2024, art. 14.1, `FUENTES['ejercicio']`): con el redondeo a tres decimales de la fórmula, por ejemplo, un 8,999 ya da 12,000 y se dice «9,00». La nota de admisión sigue a tres decimales. Tal que la nota de admisión sea >= objetivo. La nota de admisión no decrece al subir X, así que la bisección es válida.
 """
 from __future__ import annotations
 
@@ -72,8 +72,8 @@ def explicar(r: ResultadoNecesaria) -> str:
         return (f'**Imposible con esas ponderaciones**: aunque saques un 10 en todo, el máximo que puedes sacar es {fmt(r.maximo, 3)} '
                 f'y buscas {fmt(r.objetivo)}.\n\n{SUPUESTO}\n\nFuentes:\n- {_cita("cau")}\n- {_cita("formula")}')
     cab = (f'Para llegar a **{fmt(r.objetivo)}** con una media de Bachillerato de {fmt(r.cfb)} y ponderaciones {fmt(r.a)} y {fmt(r.b)} '
-           f'necesitas sacar al menos **{fmt(r.x, 3)}** en cada examen de la PAU.')
-    extra, fuentes = [SUPUESTO], ['pau', 'cau', 'formula']
+           f'necesitas sacar al menos **{fmt(r.x, 2)}** en cada examen de la PAU.')
+    extra, fuentes = [SUPUESTO], ['ejercicio', 'pau', 'cau', 'formula']
     if r.x == 4:
         extra.append('Basta con un 4, el mínimo para que cuente la PAU: con menos no se puede tener en cuenta.')
     if r.salto_en_5:

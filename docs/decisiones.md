@@ -429,3 +429,10 @@ Prueba hecha a mano por el equipo el 2026-11-26 (**observada**, una vez cada cas
 - **No se toca:** las etiquetas de la hoja de Drive («Tu nombre», «Nombre de tu orientador», «Correo de tu orientador», en `mcp_drive.py`) ni los mensajes que se refieren a la casilla de la hoja (`MENSAJE_FALTA_CORREO`): es otro documento, que ya tienen creado los estudiantes, y cambiar la etiqueta rompería la lectura de las hojas existentes. Ya no coinciden con los campos de la app; es intencionado.
 - **Descartada:** renombrar también las etiquetas de la hoja (rompe las hojas ya creadas).
 - **Sesión 13 en `docs/prompts.md`:** completado el modo (Automático).
+
+## 2026-11-29 · Sesión 14 · «¿Qué nota necesito?» explica de dónde sale el resultado (commit 2)
+- **Decisión:** `nota_necesaria.explicar(r, origen)` empieza siempre con «Con tu media de Bachillerato de X (de tu hoja de Google | de las notas que has escrito a mano)». Cuando es imposible por las ponderaciones, dice el máximo (con un 10 en todo) y la media de Bachillerato mínima que haría falta; si ni con un 10 de media se llega, lo dice y sugiere otras ponderaciones u otra nota de corte. El caso de más de 14 puntos también nombra la media usada.
+- **Cálculo de la media mínima (Python, `media_minima_bachillerato`):** bisección en centésimas sobre la media de Bachillerato, con un 10 en todos los exámenes y las mismas fórmulas de `nota_admision.calcular` (la primera centésima que llega al objetivo, es decir, redondeada hacia arriba como la nota necesaria). Ejemplo (medido con los tests): media 8, ponderaciones 0,2 y 0,2, objetivo 13 → máximo 12,800 y media mínima 8,34 (0,6·m + 8 ≥ 13 → m ≥ 8,333).
+- **Por qué:** con otra fuente de notas el resultado cambia; el estudiante tiene que saber cuál se ha usado y qué tendría que cambiar para llegar.
+- **Alternativa descartada:** calcular la media mínima con una fórmula cerrada (duplicaría las fórmulas y los redondeos de `nota_admision`: se podrían desincronizar).
+- **Tests (medido, `pytest -q`):** 385 en verde (antes 379): 4 nuevos en `tests/test_nota_necesaria.py` y 2 en `tests/test_interfaz.py` (hoja y notas a mano).

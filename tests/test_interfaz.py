@@ -783,3 +783,23 @@ def test_con_un_borrador_pendiente_en_otra_pestana_sale_el_aviso_y_enviar_sigue_
 def test_sin_nada_pendiente_no_hay_aviso(app):
     at = app('normativa', seccion='Mis notas')
     assert not at.warning and 'Ir a «Chat»' not in [b.label for b in at.button]
+
+
+# --- sesión 14: «¿Qué nota necesito?» dice de dónde sale la media -------------------------------------------------------------
+
+def test_que_nota_necesito_dice_que_la_media_sale_de_las_notas_a_mano_y_explica_el_imposible(app):
+    at = app('nota_admision')
+    at.radio(key='fuente_notas').set_value('Simulación a mano').run()
+    guardar_notas(at, [('Física', '8', 'acceso', '0,2')], '8')
+    calcular_necesito(at, '13')
+    assert any('Con tu media de Bachillerato de 8 (de las notas que has escrito a mano), el máximo que puedes sacar es 12,800' in w.value
+               and 'al menos 8,34' in w.value for w in at.warning)
+
+
+def test_que_nota_necesito_dice_que_la_media_sale_de_la_hoja_de_google(app):
+    at = app('nota_admision', seccion='Mis notas')
+    at.session_state['notas_hoja'] = {'nota_media_bachillerato': 8, 'materias': []}
+    at.run()
+    calcular_necesito(at, '13')
+    assert any('Con tu media de Bachillerato de 8 (de tu hoja de Google), el máximo que puedes sacar es 12,800, aunque saques un 10 en todo. '
+               'Para llegar a 13 necesitarías una media de Bachillerato de al menos 8,34.' in w.value for w in at.warning)

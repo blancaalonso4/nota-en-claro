@@ -27,12 +27,31 @@ class ResultadoNecesaria:
     x: Decimal | None = None          # nota mínima (estado 'ok')
     maximo: Decimal | None = None     # lo máximo que se puede sacar con esas ponderaciones (X = 10)
     salto_en_5: bool = False          # la X sale justo en 5 porque a partir de ahí empiezan a ponderar las materias
+    media_minima: Decimal | None = None   # estado 'imposible_maximo': media de Bachillerato mínima (centésimas, hacia arriba) con un 10 en todo; None si ni con un 10 de media se llega
 
 
 def admision_con(cfb: Decimal, x: Decimal, a: Decimal, b: Decimal) -> Decimal | None:
     """Nota de admisión si sacas `x` en todo; None si con esa X no se cumplen los requisitos de acceso (PAU < 4 o CAU < 5)."""
     r = calcular_admision(cfb, [Materia('Modalidad', x, 'acceso', a), Materia('Materia de admisión', x, 'admision', b)])
     return r.admision
+
+
+def media_minima_bachillerato(objetivo: Decimal, a: Decimal, b: Decimal) -> Decimal | None:
+    """Media de Bachillerato mínima (en centésimas, la primera que llega; la nota de admisión no decrece al subirla) para alcanzar `objetivo`
+    sacando un 10 en todos los exámenes, con las mismas fórmulas que `calcular_admision`. None si ni con un 10 de media se llega."""
+    centesima = Decimal('0.01')
+    adm = admision_con(Decimal(10), Decimal(10), a, b)
+    if adm is None or adm < objetivo:
+        return None
+    bajo, alto = 0, 1000                          # media en centésimas; `alto` (10,00) cumple
+    while bajo < alto:
+        medio = (bajo + alto) // 2
+        adm = admision_con(Decimal(medio) * centesima, Decimal(10), a, b)
+        if adm is not None and adm >= objetivo:
+            alto = medio
+        else:
+            bajo = medio + 1
+    return Decimal(alto) * centesima
 
 
 def calcular_necesaria(cfb: Decimal, objetivo: Decimal, a: Decimal, b: Decimal) -> ResultadoNecesaria:
@@ -43,6 +62,7 @@ def calcular_necesaria(cfb: Decimal, objetivo: Decimal, a: Decimal, b: Decimal) 
     r.maximo = admision_con(cfb, Decimal(10), a, b)
     if r.maximo is None or r.maximo < objetivo:
         r.estado = 'imposible_maximo'
+        r.media_minima = media_minima_bachillerato(objetivo, a, b)
         return r
     bajo, alto = 0, 10000                         # X en milésimas; `alto` cumple, `bajo`..: se busca la primera que cumple
     while bajo < alto:
@@ -64,14 +84,21 @@ def calcular(cfb, objetivo, a, b) -> ResultadoNecesaria:           # nombre pedi
     return calcular_necesaria(Decimal(str(cfb)), Decimal(str(objetivo)), Decimal(str(a)), Decimal(str(b)))
 
 
-def explicar(r: ResultadoNecesaria) -> str:
+def explicar(r: ResultadoNecesaria, origen: str | None = None) -> str:
+    """Texto para el estudiante. `origen` dice de dónde sale la media de Bachillerato usada («de tu hoja de Google» o «de las notas que has escrito a mano»): se dice siempre, porque con otra fuente el resultado sería otro."""
+    media = f'Con tu media de Bachillerato de {fmt(r.cfb)}' + (f' ({origen})' if origen else '')
     if r.estado == 'imposible_14':
-        return (f'**Imposible**: la nota de admisión tiene un máximo de 14 puntos y buscas {fmt(r.objetivo)}.\n\n'
+        return (f'**Imposible**: la nota de admisión tiene un máximo de 14 puntos y buscas {fmt(r.objetivo)}. ({media}.)\n\n'
                 f'Fuente: {_cita("maximo")}')
     if r.estado == 'imposible_maximo':
-        return (f'**Imposible con esas ponderaciones**: aunque saques un 10 en todo, el máximo que puedes sacar es {fmt(r.maximo, 3)} '
-                f'y buscas {fmt(r.objetivo)}.\n\n{SUPUESTO}\n\nFuentes:\n- {_cita("cau")}\n- {_cita("formula")}')
-    cab = (f'Para llegar a **{fmt(r.objetivo)}** con una media de Bachillerato de {fmt(r.cfb)} y ponderaciones {fmt(r.a)} y {fmt(r.b)} '
+        if r.media_minima is not None:
+            salida = (f'Para llegar a {fmt(r.objetivo)} necesitarías una media de Bachillerato de al menos {fmt(r.media_minima, 2)}.')
+        else:
+            salida = (f'Para llegar a {fmt(r.objetivo)} no basta ni con un 10 de media de Bachillerato: con esas ponderaciones '
+                      f'es imposible. Prueba con otras ponderaciones (las de tu grado) o con otra nota de corte.')
+        return (f'**Imposible con esas ponderaciones**: {media}, el máximo que puedes sacar es {fmt(r.maximo, 3)}, aunque saques un 10 '
+                f'en todo. {salida}\n\n{SUPUESTO}\n\nFuentes:\n- {_cita("cau")}\n- {_cita("formula")}')
+    cab = (f'{media}, para llegar a **{fmt(r.objetivo)}** con ponderaciones {fmt(r.a)} y {fmt(r.b)} '
            f'necesitas sacar al menos **{fmt(r.x, 2)}** en cada examen de la PAU.')
     extra, fuentes = [SUPUESTO], ['ejercicio', 'pau', 'cau', 'formula']
     if r.x == 4:

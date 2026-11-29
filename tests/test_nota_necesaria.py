@@ -59,3 +59,34 @@ def test_la_nota_necesaria_lleva_dos_decimales_y_la_de_admision_sigue_con_tres()
     t = explicar(calcular(8, 12, '0.2', '0.2'))
     assert 'al menos **9,00**' in t and '9,000' not in t
     assert 'el máximo que puedes sacar es 8,800' in explicar(calcular(8, 10, 0, 0))
+
+
+# --- sesión 14: de dónde sale la media y qué media haría falta -------------------------------------------------------------
+
+TEXTO_EJEMPLO = ('Con tu media de Bachillerato de 8 (de tu hoja de Google), el máximo que puedes sacar es 12,800, aunque saques un 10 en todo. '
+                 'Para llegar a 13 necesitarías una media de Bachillerato de al menos 8,34.')
+
+
+def test_imposible_con_media_8_y_objetivo_13_explica_el_maximo_y_la_media_minima():
+    r = calcular(8, 13, '0.2', '0.2')            # máximo: 0,6·8 + 0,4·10 + 0,2·10 + 0,2·10 = 12,8; con media m: 0,6·m + 8 >= 13 -> m >= 8,333 -> 8,34
+    assert r.estado == 'imposible_maximo' and r.maximo == D('12.800') and r.media_minima == D('8.34')
+    assert TEXTO_EJEMPLO in explicar(r, 'de tu hoja de Google')
+
+
+def test_la_media_minima_llega_y_la_centesima_anterior_no():
+    from app.agentes.nota_necesaria import admision_con
+    m = calcular(8, 13, '0.2', '0.2').media_minima
+    assert admision_con(m, D(10), D('0.2'), D('0.2')) >= 13 and admision_con(m - D('0.01'), D(10), D('0.2'), D('0.2')) < 13
+
+
+def test_si_ni_con_un_10_de_media_se_llega_lo_dice():
+    r = calcular(8, 12, 0, 0)                    # con 10 de media y sin ponderaciones el máximo es 6 + 4 = 10
+    assert r.estado == 'imposible_maximo' and r.media_minima is None
+    t = explicar(r, 'de las notas que has escrito a mano')
+    assert 'ni con un 10 de media de Bachillerato' in t and 'de las notas que has escrito a mano' in t and 'necesitarías una media' not in t
+
+
+def test_siempre_se_dice_la_media_usada_y_su_origen():
+    t = explicar(calcular(8, 12, '0.2', '0.2'), 'de las notas que has escrito a mano')
+    assert t.startswith('Con tu media de Bachillerato de 8 (de las notas que has escrito a mano)') and 'necesitas sacar al menos **9,00**' in t
+    assert 'Con tu media de Bachillerato de 8 (de tu hoja de Google)' in explicar(calcular(8, '14.5', '0.2', '0.2'), 'de tu hoja de Google')

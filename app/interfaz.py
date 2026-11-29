@@ -200,7 +200,8 @@ def zona_que_nota_necesito():
             st.error('Escribe la nota de corte que buscas (por ejemplo 12,5).')
             return
         r = nota_necesaria.calcular_necesaria(media, objetivo, pa, pb)
-        (st.warning if r.estado != 'ok' else st.success)(nota_necesaria.explicar(r))
+        origen = 'de tu hoja de Google' if hoja else 'de las notas que has escrito a mano'
+        (st.warning if r.estado != 'ok' else st.success)(nota_necesaria.explicar(r, origen))
 
 
 def nota_necesaria_opciones():

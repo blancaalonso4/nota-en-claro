@@ -259,7 +259,7 @@ def campos_contacto(at):
 def test_los_campos_de_contacto_estan_junto_a_la_tabla_de_notas(app):
     at = app('correo_orientador', seccion='Mis datos')
     # los tres campos de contacto están en el área principal y ninguno en la barra lateral (no se compara el conjunto exacto de campos)
-    assert set(campos_contacto(at)) >= {'Tu nombre', 'Nombre de tu orientador', 'Correo de tu orientador'}
+    assert set(campos_contacto(at)) >= {'Mi nombre', 'Nombre de mi orientador', 'Correo de mi orientador'}
     assert any(e.label == 'Mis datos de contacto (para el correo a mi orientador)' for e in at.expander)
     assert not at.sidebar.text_input                                   # ya no se configuran en la barra lateral ni en .env
 
@@ -267,9 +267,9 @@ def test_los_campos_de_contacto_estan_junto_a_la_tabla_de_notas(app):
 def test_lo_guardado_en_los_campos_llega_al_agente_de_correo(app):
     at = app('correo_orientador', seccion='Mis datos')
     c = campos_contacto(at)
-    c['Tu nombre'].set_value('Luis Pérez')
-    c['Nombre de tu orientador'].set_value('Marta Gil')
-    c['Correo de tu orientador'].set_value(' marta.gil@instituto.es ')
+    c['Mi nombre'].set_value('Luis Pérez')
+    c['Nombre de mi orientador'].set_value('Marta Gil')
+    c['Correo de mi orientador'].set_value(' marta.gil@instituto.es ')
     next(b for b in at.button if b.label == 'Guardar mis datos').click().run()
     assert any('Datos guardados' in x.value for x in at.success)
     ir_a(at, 'Chat')
@@ -281,7 +281,7 @@ def test_lo_guardado_en_los_campos_llega_al_agente_de_correo(app):
 def test_un_correo_no_valido_no_se_guarda(app):
     at = app('correo_orientador', seccion='Mis datos')
     for malo in ('marta', 'a@b.es, c@d.es'):
-        campos_contacto(at)['Correo de tu orientador'].set_value(malo)
+        campos_contacto(at)['Correo de mi orientador'].set_value(malo)
         next(b for b in at.button if b.label == 'Guardar mis datos').click().run()
         assert any('no es válido' in e.value for e in at.error), malo
     assert at.session_state['contacto_manual'] is None

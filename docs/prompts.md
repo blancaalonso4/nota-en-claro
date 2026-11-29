@@ -231,7 +231,7 @@ Respuesta a la pregunta de Claude Code: opción «Usar «—»».
 
 
 ## 2026-11-29 · Sesión 13 · pestañas y colores de la interfaz
-**Modelo:** Sonnet 5.5 · esfuerzo bajo · modo: no consta en la sesión (a completar por el equipo)
+**Modelo:** Sonnet 5.5 · esfuerzo bajo · modo Automático
 
 > Lee CLAUDE.md. Mejora del diseño de la interfaz, sin cambiar la lógica. No toques Google real. Tests en verde con .\.venv\Scripts\python.exe -m pytest -q, git status limpio y sin push. Registra este prompt en docs/prompts.md como sesión 13 y las decisiones en docs/decisiones.md.
 >
@@ -251,3 +251,27 @@ Respuesta a la pregunta de Claude Code: opción «Usar «—»».
 > Comprueba el resultado en una página de prueba con Google simulado, como hiciste con la tabla.
 >
 > Al terminar, dame un resumen corto: cómo has hecho las pestañas y por qué no cambian solas; colores elegidos y contraste medido; tests (total y adaptados); commits; y los pasos de la prueba manual.
+
+## 2026-11-29 · Sesión 14 · primera persona, explicación de «¿Qué nota necesito?» y diseño con más personalidad
+**Modelo:** Sonnet 5.5 · esfuerzo bajo · modo: no consta en la sesión (a completar por el equipo)
+
+> Lee CLAUDE.md. No toques Google real. Tests en verde con .\.venv\Scripts\python.exe -m pytest -q antes de cada commit, git status limpio y sin push. Registra este prompt en docs/prompts.md como sesión 14 y las decisiones en docs/decisiones.md.
+>
+> COMMIT 1 · Retoques
+> - En docs/prompts.md, la sesión 13 fue en modo Automático: complétalo.
+> - Primera persona en títulos y etiquetas, como en «Mis notas» y «Mis datos». Barra lateral: «Tus notas y fuente» → «Mis notas y fuente», «Tu horario de estudio» → «Mi horario de estudio», «Tu PAU» → «Mi PAU». Pestaña «Mis datos»: «Tu nombre» → «Mi nombre», «Nombre de tu orientador» → «Nombre de mi orientador», «Correo de tu orientador» → «Correo de mi orientador». Las frases explicativas pueden seguir hablando al estudiante de «tú». Adapta los tests y los mensajes que nombren esos campos.
+>
+> COMMIT 2 · «¿Qué nota necesito?» explica de dónde sale el resultado
+> - Di siempre qué media de Bachillerato se ha usado y de dónde sale (hoja de Google o notas a mano).
+> - Cuando sea imposible, explica por qué. Ejemplo con media 8 y ponderaciones 0,2 y 0,2, objetivo 13: «Con tu media de Bachillerato de 8 (de tu hoja de Google), el máximo que puedes sacar es 12,800, aunque saques un 10 en todo. Para llegar a 13 necesitarías una media de Bachillerato de al menos 8,34.» Calcula esa media mínima en Python con las mismas fórmulas (y si ni con un 10 de media se llega, dilo). Tests con este ejemplo.
+>
+> COMMIT 3 · Diseño con más personalidad (misma librería, sin cambiar la lógica)
+> - Fondo principal en un azul muy clarito (no blanco ni gris) y la barra lateral en otro azul claro algo distinto, para que se distingan.
+> - Cabecera («Nota en Claro» y su frase) sobre una banda azul marino con el texto en blanco.
+> - Tipografía: una con carácter académico para los títulos (por ejemplo, una serif) y otra muy legible para el texto. Las dos con licencia libre (OFL), incluidas en el repositorio con su licencia, para que funcionen sin internet en el portátil del profesor.
+> - Tarjetas y secciones con esquinas redondeadas y una sombra suave.
+> - Se mantienen el azul marino #1b365d y el naranja #c2410c. Contraste del texto ≥ 4,5:1 en todas las zonas, con los fondos nuevos: mídelo y dime las cifras.
+> - CSS propio, el mínimo y comentado.
+> Compruébalo en una página de prueba con Google y modelo simulados.
+>
+> Al terminar, dame un resumen corto: fuentes elegidas y su licencia; colores y contraste medido; tests (total y adaptados); commits; y los pasos de la prueba manual.

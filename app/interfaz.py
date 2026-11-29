@@ -215,9 +215,9 @@ def zona_contacto():
         with st.form('form_contacto'):
             st.caption('El correo se escribe siempre a la dirección que pongas aquí; el modelo no puede cambiarla. '
                        'Si dejas un campo vacío se usa el de la pestaña «Datos» de tu hoja «Mis notas».')
-            nombre = st.text_input('Tu nombre', value=c.get('nombre_estudiante', ''))
-            nombre_ori = st.text_input('Nombre de tu orientador', value=c.get('nombre_orientador', ''))
-            correo = st.text_input('Correo de tu orientador', value=c.get('correo_orientador', ''))
+            nombre = st.text_input('Mi nombre', value=c.get('nombre_estudiante', ''))
+            nombre_ori = st.text_input('Nombre de mi orientador', value=c.get('nombre_orientador', ''))
+            correo = st.text_input('Correo de mi orientador', value=c.get('correo_orientador', ''))
             guardar = st.form_submit_button('Guardar mis datos')
         if guardar:
             if correo.strip() and not correo_valido(correo):
@@ -253,7 +253,7 @@ def barra_lateral(recursos):
             else:
                 st.error(r.mensaje)
         st.divider()
-        st.subheader('Tus notas y fuente')
+        st.subheader('Mis notas y fuente')
         st.caption('Sin Google, rellena la tabla «Introducir mis notas a mano» de la página principal.')
         st.radio('¿Con qué notas calculo?', FUENTES_NOTAS, index=0 if g['lista'] else 1, key='fuente_notas', horizontal=True)
         st.caption('El plan de estudio y el informe usan siempre tu hoja de Google, porque actúan sobre tus datos reales. '
@@ -265,8 +265,8 @@ def barra_lateral(recursos):
 
 
 def seccion_pau():
-    """Barra lateral «Tu PAU»: la fecha de tu primer examen. Sin fecha no se muestra nada. La fecha no sale de ningún documento ni del modelo."""
-    st.subheader('Tu PAU')
+    """Barra lateral «Mi PAU»: la fecha de tu primer examen. Sin fecha no se muestra nada. La fecha no sale de ningún documento ni del modelo."""
+    st.subheader('Mi PAU')
     st.date_input('Fecha de tu primer examen de la PAU', value=None, format='DD/MM/YYYY', key='fecha_pau')
 
 
@@ -286,9 +286,9 @@ def cuenta_atras_cabecera():
 
 
 def seccion_franja():
-    """Barra lateral «Tu horario de estudio»: dos sliders de rango (horas enteras). Si un rango es de menos de 1 h, se usa el de por defecto."""
+    """Barra lateral «Mi horario de estudio»: dos sliders de rango (horas enteras). Si un rango es de menos de 1 h, se usa el de por defecto."""
     ss, d = st.session_state, plan.FRANJA_POR_DEFECTO
-    st.subheader('Tu horario de estudio')
+    st.subheader('Mi horario de estudio')
     st.caption('El plan solo pone sesiones dentro de estas horas.')
     semana = st.slider('Entre semana', 7, 23, d['laborable'], step=1, format='%d:00', key='franja_laborable')
     finde = st.slider('Fin de semana', 7, 23, d['fin_de_semana'], step=1, format='%d:00', key='franja_finde')

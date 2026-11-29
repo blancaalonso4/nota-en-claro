@@ -422,3 +422,10 @@ Prueba hecha a mano por el equipo el 2026-11-26 (**observada**, una vez cada cas
 - **Corrección menor:** los selectores de ponderación de «¿Qué nota necesito?» ya no llevan `index=2` junto con la clave guardada en el estado (Streamlit avisaba en el registro); el valor inicial «0,2» se pone por el estado.
 - **Descartada:** naranja como color principal (todos los botones y casillas saldrían naranjas y el naranja dejaría de destacar); un fondo suave para las tarjetas (haría falta más CSS; el borde basta).
 - **Tests (medido, `pytest -q`):** 379 en verde (3 nuevos en `tests/test_tema.py`).
+
+## 2026-11-29 · Sesión 14 · Primera persona en títulos y etiquetas (commit 1)
+- **Decisión:** barra lateral «Mis notas y fuente», «Mi horario de estudio», «Mi PAU»; campos de «Mis datos»: «Mi nombre», «Nombre de mi orientador», «Correo de mi orientador». Las frases explicativas siguen hablando de «tú».
+- **Por qué:** coherencia con «Mis notas» y «Mis datos»: el estudiante rellena SUS datos.
+- **No se toca:** las etiquetas de la hoja de Drive («Tu nombre», «Nombre de tu orientador», «Correo de tu orientador», en `mcp_drive.py`) ni los mensajes que se refieren a la casilla de la hoja (`MENSAJE_FALTA_CORREO`): es otro documento, que ya tienen creado los estudiantes, y cambiar la etiqueta rompería la lectura de las hojas existentes. Ya no coinciden con los campos de la app; es intencionado.
+- **Descartada:** renombrar también las etiquetas de la hoja (rompe las hojas ya creadas).
+- **Sesión 13 en `docs/prompts.md`:** completado el modo (Automático).

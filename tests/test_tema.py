@@ -21,31 +21,58 @@ def contraste(a, b):
 
 
 @pytest.fixture(scope='module')
-def tema():
-    return tomllib.loads(CONFIG.read_text(encoding='utf-8'))['theme']
+def config():
+    return tomllib.loads(CONFIG.read_text(encoding='utf-8'))
 
 
-def test_el_tema_usa_azul_marino_naranja_fondo_blanco_y_barra_azul_claro(tema):
-    assert tema['primaryColor'] == '#1b365d' and tema['backgroundColor'] == '#ffffff' and tema['secondaryBackgroundColor'] == '#eef3fb'
+@pytest.fixture(scope='module')
+def tema(config):
+    return config['theme']
+
+
+FONDO_BARRA = '#d6e4f5'      # barra lateral (config.toml, [theme.sidebar])
+BLANCO = '#ffffff'           # tarjetas, campos y desplegables
+
+
+def test_el_tema_usa_azul_marino_naranja_fondo_azul_clarito_y_barra_de_otro_azul(config, tema):
+    assert tema['primaryColor'] == '#1b365d' and tema['backgroundColor'] == '#eaf2fc'
+    assert config['theme']['sidebar']['backgroundColor'] == FONDO_BARRA
+    assert tema['backgroundColor'] not in ('#ffffff', FONDO_BARRA) and FONDO_BARRA != BLANCO      # ni blanco, ni gris, y la barra se distingue
     assert tema['orangeColor'] == tema['yellowColor'] == NARANJA            # los avisos (st.warning) salen en naranja
 
 
 def test_el_grafico_y_el_css_usan_los_mismos_colores_que_el_tema():
     codigo = INTERFAZ.read_text(encoding='utf-8')
     assert "'#1b365d', '#c2410c'" in codigo and codigo.count('#c2410c') >= 4       # aprobadas azul marino, suspensas naranja, y el CSS mínimo
+    assert 'background: #1b365d' in codigo and ".st-key-cabecera" in codigo        # banda azul marino de la cabecera
 
 
 def test_el_contraste_del_texto_es_al_menos_4_5_en_todas_las_zonas(tema):
+    fondo, barra = tema['backgroundColor'], FONDO_BARRA
     pares = {
-        'texto sobre el fondo blanco': (tema['textColor'], tema['backgroundColor']),
-        'texto sobre la barra lateral': (tema['textColor'], tema['secondaryBackgroundColor']),
+        'texto sobre el fondo principal': (tema['textColor'], fondo),
+        'texto sobre la barra lateral': (tema['textColor'], barra),
+        'texto sobre tarjetas y campos (blanco)': (tema['textColor'], BLANCO),
         'texto sobre un aviso': (tema['textColor'], tema['orangeBackgroundColor']),
         'texto del aviso sobre su fondo': (tema['orangeTextColor'], tema['orangeBackgroundColor']),
-        'azul marino sobre blanco': (tema['primaryColor'], tema['backgroundColor']),
-        'azul marino sobre la barra lateral': (tema['primaryColor'], tema['secondaryBackgroundColor']),
-        'blanco sobre azul marino (botón)': ('#ffffff', tema['primaryColor']),
-        'naranja sobre blanco (cuenta atrás)': (NARANJA, tema['backgroundColor']),
-        'blanco sobre naranja (pestaña activa)': ('#ffffff', NARANJA),
+        'azul marino sobre el fondo principal': (tema['primaryColor'], fondo),
+        'azul marino sobre la barra lateral': (tema['primaryColor'], barra),
+        'blanco sobre azul marino (botón y cabecera)': (BLANCO, tema['primaryColor']),
+        'naranja sobre el fondo principal (cuenta atrás)': (NARANJA, fondo),
+        'naranja sobre blanco': (NARANJA, BLANCO),
+        'blanco sobre naranja (pestaña activa)': (BLANCO, NARANJA),
     }
-    for nombre, (texto, fondo) in pares.items():
-        assert contraste(texto, fondo) >= 4.5, f'{nombre}: {contraste(texto, fondo):.2f}'
+    for nombre, (texto, color_fondo) in pares.items():
+        assert contraste(texto, color_fondo) >= 4.5, f'{nombre}: {contraste(texto, color_fondo):.2f}'
+
+
+def test_las_fuentes_estan_en_el_repositorio_con_su_licencia_y_el_tema_las_usa(config, tema):
+    carpeta = INTERFAZ.parent / 'static' / 'fuentes'
+    assert config['server']['enableStaticServing'] is True            # Streamlit sirve app/static: no hace falta internet
+    caras = {c['family']: c for c in tema['fontFaces']}
+    assert tema['font'] in caras and tema['headingFont'] in caras and tema['font'] != tema['headingFont']
+    for cara in caras.values():
+        archivo = carpeta / cara['url'].rsplit('/', 1)[1]
+        assert cara['url'] == f'app/static/fuentes/{archivo.name}' and archivo.stat().st_size > 10_000
+    licencia = (carpeta / 'LICENCIA-OFL.txt').read_text(encoding='utf-8')
+    assert 'SIL OPEN FONT LICENSE Version 1.1' in licencia and 'Adobe' in licencia

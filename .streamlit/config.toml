@@ -1,16 +1,23 @@
-# Tema de Nota en Claro: azul marino como color principal, naranja como acento (pestaña activa, cuenta atrás, avisos),
-# fondo blanco y barra lateral en un azul muy claro (con un fondo distinto del de serie, la barra usa secondaryBackgroundColor).
-# Contraste medido (fórmula WCAG 2.x, python): texto #1a202c sobre #ffffff 16,32:1, sobre #eef3fb 14,65:1 y sobre #fff1e6 14,75:1;
-# azul marino #1b365d sobre #ffffff 12,12:1 y sobre #eef3fb 10,88:1 (blanco sobre azul marino 12,12:1);
-# naranja #c2410c sobre #ffffff 5,18:1 y sobre #eef3fb 4,65:1 (blanco sobre naranja 5,18:1); texto de aviso #9a3412 sobre #fff1e6 6,60:1.
-# Todos >= 4,5:1.
+# Tema de Nota en Claro: azul marino (#1b365d) como color principal y naranja (#c2410c) como acento (pestaña activa, cuenta atrás, avisos).
+# Fondo principal azul muy clarito (#eaf2fc), barra lateral en otro azul claro más marcado (#d6e4f5) y tarjetas/campos en blanco (#ffffff).
+# Tipografía: Source Serif (títulos) y Source Sans (texto), declaradas como «Nota Serif» y «Nota Sans» para no chocar con las que ya trae Streamlit, las dos con licencia SIL OFL 1.1, incluidas en app/static/fuentes con su licencia
+# (funcionan sin internet). Streamlit las sirve desde app/static con enableStaticServing.
+# Contraste medido (fórmula WCAG 2.x; tests/test_tema.py lo vuelve a medir): texto #1a202c sobre #eaf2fc 14,46:1, sobre #d6e4f5 12,65:1
+# y sobre #ffffff 16,32:1; azul marino sobre #eaf2fc 10,74:1 y sobre #d6e4f5 9,39:1; naranja sobre #eaf2fc 4,59:1 y sobre
+# blanco 5,18:1; blanco sobre azul marino 12,12:1 (cabecera) y sobre naranja 5,18:1 (pestaña activa); texto de aviso #9a3412 sobre #fff1e6 6,60:1.
+[server]
+enableStaticServing = true
+
 [theme]
 base = "light"
 primaryColor = "#1b365d"
-backgroundColor = "#ffffff"
-secondaryBackgroundColor = "#eef3fb"
+backgroundColor = "#eaf2fc"
+secondaryBackgroundColor = "#ffffff"
 textColor = "#1a202c"
-borderColor = "#c3d0e6"
+borderColor = "#b4c6e0"
+baseRadius = "large"
+font = "Nota Sans"
+headingFont = "Nota Serif"
 # Los avisos de Streamlit (st.warning) usan la paleta «amarilla»: se pinta en naranja.
 yellowColor = "#c2410c"
 yellowBackgroundColor = "#fff1e6"
@@ -20,3 +27,19 @@ orangeBackgroundColor = "#fff1e6"
 orangeTextColor = "#9a3412"
 # Gráficos con la paleta de la app: azul marino y naranja.
 chartCategoricalColors = ["#1b365d", "#c2410c"]
+
+[theme.sidebar]
+backgroundColor = "#d6e4f5"
+secondaryBackgroundColor = "#ffffff"
+
+[[theme.fontFaces]]
+family = "Nota Sans"
+url = "app/static/fuentes/SourceSans-Upright.woff2"
+weight = "200 900"
+style = "normal"
+
+[[theme.fontFaces]]
+family = "Nota Serif"
+url = "app/static/fuentes/SourceSerif-Roman.woff2"
+weight = "200 900"
+style = "normal"

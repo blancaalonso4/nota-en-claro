@@ -433,12 +433,16 @@ def ir_al_chat():
 
 ESTILO_MINIMO = """
 <style>
-/* Único CSS propio (el tema de .streamlit/config.toml no tiene «color de acento»). Solo dos reglas, apoyadas en cosas que Streamlit
-   documenta: la clase st-key-<clave> de un widget con clave y el atributo de accesibilidad aria-checked. Si una versión futura las cambia,
-   la app sigue funcionando: solo se vería la pestaña activa en azul marino (el color principal) y la cuenta atrás en negro. */
+/* Único CSS propio. El tema de .streamlit/config.toml (colores, fuentes, esquinas redondeadas) hace casi todo; esto cubre lo que el tema no
+   tiene. Se apoya en cosas que Streamlit documenta: la clase st-key-<clave> de un widget con clave, data-testid y aria-checked. Si una versión
+   futura las cambiara, la app seguiría funcionando: solo se perdería ese detalle (la banda, la sombra o el naranja). */
+.st-key-cabecera { background: #1b365d; border-radius: 16px; padding: 1.1rem 1.75rem; box-shadow: 0 4px 14px rgba(27, 54, 93, .28); }
+.st-key-cabecera * { color: #ffffff !important; opacity: 1 !important; margin-bottom: 0; }              /* blanco sobre azul marino: 12,12:1 */
+[data-testid="stExpander"], [data-testid="stMainBlockContainer"] [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] h3) {   /* expanders y tarjetas con borde (las del plan y el borrador, que llevan un subtítulo) */
+  background: #ffffff; border-radius: 16px; box-shadow: 0 2px 10px rgba(27, 54, 93, .14); }               /* tarjetas: esquinas redondeadas y sombra suave */
 .st-key-seccion button[aria-checked="true"] { background-color: #c2410c !important; border-color: #c2410c !important; }
 .st-key-seccion button[aria-checked="true"] * { color: #ffffff !important; font-weight: 600; }          /* blanco sobre naranja: 5,18:1 */
-.st-key-cuenta_atras [data-testid="stMetricValue"] { color: #c2410c !important; }                       /* naranja sobre blanco: 5,18:1 */
+.st-key-cuenta_atras [data-testid="stMetricValue"] { color: #c2410c !important; }                       /* naranja sobre azul clarito: 4,59:1 */
 </style>
 """
 
@@ -447,7 +451,6 @@ def barra_secciones():
     """Barra de pestañas arriba. Es un control con clave `seccion`: su valor vive en el estado de la sesión, así que NO cambia con las
     recargas (tampoco mientras el modelo trabaja). Devuelve la sección activa (si se deselecciona, se queda la anterior)."""
     ss = st.session_state
-    st.markdown(ESTILO_MINIMO, unsafe_allow_html=True)
     elegida = st.segmented_control('Sección', SECCIONES, default=SECCION_INICIAL, key='seccion', label_visibility='collapsed',
                                    width='stretch')
     ss.seccion_activa = elegida or ss.get('seccion_activa', SECCION_INICIAL)
@@ -473,8 +476,10 @@ def main():
         if clave in ss:
             ss[clave] = ss[clave]
     recursos = cargar_recursos()
-    st.title('Nota en Claro')
-    st.caption('Dudas sobre la PAU de Madrid con la fuente citada, cálculo de tu nota de admisión, plan de estudio, informes y correo a tu orientador.')
+    st.markdown(ESTILO_MINIMO, unsafe_allow_html=True)
+    with st.container(key='cabecera'):         # banda azul marino con el título en blanco (ver ESTILO_MINIMO)
+        st.title('Nota en Claro')
+        st.caption('Dudas sobre la PAU de Madrid con la fuente citada, cálculo de tu nota de admisión, plan de estudio, informes y correo a tu orientador.')
     barra_lateral(recursos)
     cuenta_atras_cabecera()
     seccion = barra_secciones()

@@ -50,8 +50,8 @@ def desde_env() -> Contacto:
 
 
 MENSAJE_FALTAN_NOMBRES = ('Faltan tu nombre o el de tu orientador, y sin ellos no creo el borrador (no firmo con un nombre inventado). '
-                          'Escríbelos en «Tus datos de contacto» de la página principal o en la pestaña «Datos» de tu hoja «Mis notas», '
+                          'Escríbelos en la sección «Mis datos» de la página principal o en la pestaña «Datos» de tu hoja «Mis notas», '
                           'y vuelve a pedírmelo.')
 MENSAJE_FALTA_CORREO = ('Falta el correo de tu orientador, y sin él no creo el borrador. Escríbelo en la pestaña «Datos» de tu hoja '
-                        '«Mis notas» (casilla amarilla «Correo de tu orientador») o en «Tus datos de contacto» de la página '
+                        '«Mis notas» (casilla amarilla «Correo de tu orientador») o en la sección «Mis datos» de la página '
                         'principal, y vuelve a pedírmelo.')

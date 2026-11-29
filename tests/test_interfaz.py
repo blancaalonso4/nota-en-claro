@@ -98,16 +98,23 @@ def app(monkeypatch):
     monkeypatch.setattr(servicios, 'estado_google', lambda: {'credenciales': True, 'tokens': {'drive': True, 'calendar': True, 'gmail': True},
                                                               'orientador': ORI, 'lista': True, 'hoja_notas_id': 'H1'})
 
-    def preparar(intencion, acciones=None):
+    def preparar(intencion, acciones=None, seccion=None):
         monkeypatch.setattr(servicios, 'crear_orquestador', lambda rec, traza: co.Orquestador(
             co.Coordinador(traza, rec.cfg, Cliente(intencion)), traza, rag=rec.rag, acciones=acciones or AccionesFalso(),
             puente=rec.puente))
         at = AppTest.from_file(INTERFAZ, default_timeout=30)
         at.run()
         assert not at.exception
-        return at
+        return ir_a(at, seccion) if seccion else at
     preparar.puente = puente
     return preparar
+
+
+def ir_a(at, seccion):
+    """Elige una sección de la barra de pestañas (como haría el estudiante) y vuelve a pintar."""
+    at.segmented_control(key='seccion').set_value(seccion).run()
+    assert not at.exception
+    return at
 
 
 def textos(at):
@@ -182,7 +189,7 @@ def sin_google(monkeypatch):
 
 def test_formulario_de_notas_esta_en_el_area_principal_y_con_cabeceras(app, monkeypatch):
     sin_google(monkeypatch)
-    at = app('nota_admision')
+    at = app('nota_admision', seccion='Mis notas')
     assert any('La parte de Google no está lista' in w.value for w in at.sidebar.warning)
     # el formulario ya no vive en la barra lateral: no hay editor ni número de media ahí
     assert not at.sidebar.number_input and not at.sidebar.text_input and not [e for e in at.sidebar if e.type == 'dataframe']
@@ -209,7 +216,7 @@ def test_tabla_a_notas_ignora_filas_vacias_y_traduce_las_columnas():
 
 def test_nota_con_notas_a_mano_sin_google(app, monkeypatch):
     sin_google(monkeypatch)
-    at = app('nota_admision')
+    at = app('nota_admision', seccion='Mis notas')
     at.text_input(key='media_notas').set_value('8,5')
     filas = [('Acceso 1', 8.0, 'acceso', None), ('Acceso 2', 8.0, 'acceso', None), ('Acceso 3', 7.74, 'acceso', None),
              ('Matemáticas II', 8.5, 'acceso', '0,2'), ('Física', 7.5, 'admisión', '0,2')]
@@ -219,6 +226,7 @@ def test_nota_con_notas_a_mano_sin_google(app, monkeypatch):
     next(b for b in at.button if b.label == 'Usar estas notas').click().run()
     assert not at.exception
     assert at.session_state.notas_manuales is not None
+    ir_a(at, 'Chat')
     at.chat_input[0].set_value('calcula mi nota de admisión').run()
     assert not at.exception
     assert any('11,524' in t and 'las notas introducidas a mano' in t for t in textos(at))
@@ -234,7 +242,7 @@ def test_crear_hoja_de_notas(app):
 def test_la_columna_ponderacion_tiene_ancho_suficiente_y_la_tabla_cabe(app, monkeypatch):
     from app.tabla_notas import ANCHOS_TABLA
     sin_google(monkeypatch)
-    at = app('nota_admision')
+    at = app('nota_admision', seccion='Mis notas')
     config = json.loads(at.dataframe[0].proto.columns)
     anchos = {k: v.get('width') for k, v in config.items() if k in ANCHOS_TABLA}
     assert anchos['Ponderación'] >= 120                       # «Ponderación» (11 letras) y su desplegable se ven enteros
@@ -249,28 +257,29 @@ def campos_contacto(at):
 
 
 def test_los_campos_de_contacto_estan_junto_a_la_tabla_de_notas(app):
-    at = app('correo_orientador')
+    at = app('correo_orientador', seccion='Mis datos')
     # los tres campos de contacto están en el área principal y ninguno en la barra lateral (no se compara el conjunto exacto de campos)
     assert set(campos_contacto(at)) >= {'Tu nombre', 'Nombre de tu orientador', 'Correo de tu orientador'}
-    assert any(e.label == 'Tus datos de contacto (para el correo a tu orientador)' for e in at.expander)
+    assert any(e.label == 'Mis datos de contacto (para el correo a mi orientador)' for e in at.expander)
     assert not at.sidebar.text_input                                   # ya no se configuran en la barra lateral ni en .env
 
 
 def test_lo_guardado_en_los_campos_llega_al_agente_de_correo(app):
-    at = app('correo_orientador')
+    at = app('correo_orientador', seccion='Mis datos')
     c = campos_contacto(at)
     c['Tu nombre'].set_value('Luis Pérez')
     c['Nombre de tu orientador'].set_value('Marta Gil')
     c['Correo de tu orientador'].set_value(' marta.gil@instituto.es ')
     next(b for b in at.button if b.label == 'Guardar mis datos').click().run()
     assert any('Datos guardados' in x.value for x in at.success)
+    ir_a(at, 'Chat')
     at.chat_input[0].set_value('escribe a mi orientador').run()
     contacto = AccionesFalso.ultimo_contacto
     assert (contacto.nombre_estudiante, contacto.nombre_orientador, contacto.correo_orientador) == ('Luis Pérez', 'Marta Gil', 'marta.gil@instituto.es')
 
 
 def test_un_correo_no_valido_no_se_guarda(app):
-    at = app('correo_orientador')
+    at = app('correo_orientador', seccion='Mis datos')
     for malo in ('marta', 'a@b.es, c@d.es'):
         campos_contacto(at)['Correo de tu orientador'].set_value(malo)
         next(b for b in at.button if b.label == 'Guardar mis datos').click().run()
@@ -509,6 +518,8 @@ def test_simulacion_a_mano_sin_notas_guardadas_lo_dice_de_punta_a_punta(app, mon
 
 def guardar_notas(at, filas, media):
     """Rellena el editor con `filas` [(asignatura, nota, fase, ponderación)] y la media, y pulsa «Usar estas notas»."""
+    if at.session_state.seccion != 'Mis notas':
+        ir_a(at, 'Mis notas')
     at.text_input(key='media_notas').set_value(media)
     at.session_state['editor_notas'] = {'edited_rows': {i: {'Asignatura': n, 'Nota': nota, 'Fase': fase, 'Ponderación': pond}
                                                          for i, (n, nota, fase, pond) in enumerate(filas)},
@@ -518,7 +529,7 @@ def guardar_notas(at, filas, media):
 
 def test_la_tabla_inicial_no_tiene_celdas_none(app, monkeypatch):
     sin_google(monkeypatch)
-    at = app('nota_admision')
+    at = app('nota_admision', seccion='Mis notas')
     editor = at.dataframe[0].value
     assert not editor.isna().any().any() and not editor.isin(['None']).any().any()
     assert list(editor['Nota']) == [''] * len(editor)
@@ -546,6 +557,7 @@ def test_la_media_con_punto_se_muestra_con_coma_y_el_calculo_la_entiende(app, mo
              ('Matemáticas II', '8.5', 'acceso', '0,2'), ('Física', '7,5', 'admisión', '0,2')]
     guardar_notas(at, filas, '8.5')
     assert at.text_input(key='media_notas').value == '8,5'
+    ir_a(at, 'Chat')
     at.chat_input[0].set_value('calcula mi nota de admisión').run()
     assert any('11,524' in t and 'las notas introducidas a mano' in t for t in textos(at))
 
@@ -601,7 +613,7 @@ def boton(at, etiqueta):
 
 
 def test_el_grafico_aparece_con_notas_a_mano_y_nombra_la_fuente(app):
-    at = app('nota_admision')
+    at = app('nota_admision', seccion='Mis notas')
     at.radio(key='fuente_notas').set_value('Simulación a mano').run()
     assert not graficos(at) and any('Aún no has guardado notas a mano' in c.value for c in at.caption)
     guardar_notas(at, [('Física', '8.5', 'acceso', '0,2')], '8,5')
@@ -610,7 +622,7 @@ def test_el_grafico_aparece_con_notas_a_mano_y_nombra_la_fuente(app):
 
 
 def test_cargar_notas_de_la_hoja_llama_una_vez_a_leer_notas_y_no_en_cada_recarga(app):
-    at = app('nota_admision')
+    at = app('nota_admision', seccion='Mis notas')
     assert not graficos(at) and getattr(app.puente, 'lecturas', 0) == 0
     boton(at, 'Cargar mis notas de la hoja').click().run()
     at.run()
@@ -622,9 +634,9 @@ def test_cargar_notas_de_la_hoja_llama_una_vez_a_leer_notas_y_no_en_cada_recarga
 
 
 def test_el_grafico_no_usa_dataframes_nuevos(app):
-    at = app('nota_admision')
+    at = app('nota_admision', seccion='Mis notas')
     boton(at, 'Cargar mis notas de la hoja').click().run()
-    assert len(at.dataframe) == 2          # el editor es el primero y la traza el último, como siempre
+    assert len(at.dataframe) == 1          # solo el editor: la traza vive en «Chat» y el gráfico no añade ninguna tabla
 
 
 # --- ¿Qué nota necesito? (2.7) -----------------------------------------------------------------------------------------------
@@ -655,7 +667,7 @@ def test_que_nota_necesito_imposible_con_14_5(app):
 
 
 def test_que_nota_necesito_sin_notas_lo_dice_y_no_calcula(app):
-    at = app('nota_admision')
+    at = app('nota_admision', seccion='Mis notas')
     calcular_necesito(at, '12')                       # fuente «Hoja de Google» y aún no cargada
     assert any('Cargar mis notas de la hoja' in w.value for w in at.warning)
     assert not getattr(app.puente, 'lecturas', 0)     # no lee la hoja por su cuenta
@@ -679,10 +691,95 @@ def test_fecha_futura_muestra_los_dias_y_la_pasada_avisa(app):
     from app import cuenta_atras
     at = app('nota_admision')
     con_fecha(at, cuenta_atras.hoy() + timedelta(days=10))
-    assert [(m.label, m.value) for m in at.metric] == [('Días para tu primer examen', '10')]
+    assert [(m.label, m.value) for m in at.metric] == [('Días para mi primer examen', '10')]
     con_fecha(at, cuenta_atras.hoy() - timedelta(days=1))
     assert not at.metric and any('Esa fecha ya ha pasado (hace 1 días)' in w.value for w in at.warning)
     con_fecha(at, cuenta_atras.hoy())
     assert any('¡Hoy es tu primer examen!' in s.value for s in at.success)
     con_fecha(at, None)
     assert not at.metric and not at.warning
+
+
+# --- secciones con aspecto de pestañas (sesión 13) -----------------------------------------------------------------------------
+
+def seccion_actual(at):
+    return at.segmented_control(key='seccion').value
+
+
+def test_la_barra_tiene_tres_secciones_en_orden_y_se_abre_en_chat(app):
+    at = app('normativa')
+    barra = at.segmented_control(key='seccion')
+    assert barra.options == ['Mis notas', 'Mis datos', 'Chat'] and barra.value == 'Chat'
+    assert at.chat_input and not at.main.text_input and [e.label for e in at.expander] == ['Traza de la sesión']      # solo se dibuja el Chat
+
+
+def test_cada_seccion_dibuja_solo_lo_suyo(app):
+    at = app('normativa', seccion='Mis notas')
+    assert {e.label for e in at.expander} == {'Introducir mis notas a mano', 'Mis notas en gráfico', '¿Qué nota necesito?'}
+    assert not at.chat_input and not at.main.subheader
+    ir_a(at, 'Mis datos')
+    assert [e.label for e in at.expander] == ['Mis datos de contacto (para el correo a mi orientador)'] and not at.chat_input
+    ir_a(at, 'Chat')
+    assert [e.label for e in at.expander] == ['Traza de la sesión'] and at.chat_input
+
+
+def test_la_seccion_no_cambia_con_las_recargas_ni_mientras_el_modelo_trabaja(app, monkeypatch):
+    OrquestadorContado.llamadas = []
+    at = app('nota_admision', seccion='Mis datos')
+    monkeypatch.setattr(servicios, 'crear_orquestador', lambda rec, traza: OrquestadorContado())
+    at.session_state.pendientes.append('calcula mi nota')          # el modelo se pone a trabajar con el estudiante fuera del chat
+    at.run()
+    assert seccion_actual(at) == 'Mis datos' and OrquestadorContado.llamadas == ['calcula mi nota']
+    assert at.session_state.trabajo is None and not at.chat_input and not at.chat_message      # se ha vigilado sin dibujar el chat
+    next(s for s in at.sidebar.slider if s.label == 'Fin de semana').set_range(12, 20).run()    # tocar otro control tampoco la cambia
+    at.run()
+    assert seccion_actual(at) == 'Mis datos'
+    ir_a(at, 'Chat')
+    assert 'respuesta a calcula mi nota' in textos(at)             # la respuesta estaba esperando en el chat
+
+
+def test_la_seccion_tampoco_cambia_si_el_modelo_trabaja_estando_en_el_chat(app, monkeypatch):
+    OrquestadorContado.llamadas = []
+    at = app('nota_admision')
+    monkeypatch.setattr(servicios, 'crear_orquestador', lambda rec, traza: OrquestadorContado())
+    at.chat_input[0].set_value('hola').run()
+    at.run()
+    assert seccion_actual(at) == 'Chat' and 'respuesta a hola' in textos(at)
+    ir_a(at, 'Mis notas')
+    at.run()
+    assert seccion_actual(at) == 'Mis notas'
+
+
+def test_la_media_escrita_sobrevive_a_cambiar_de_seccion(app, monkeypatch):
+    sin_google(monkeypatch)
+    at = app('nota_admision', seccion='Mis notas')
+    guardar_notas(at, [('Física', '8.5', 'acceso', None)], '8.5')
+    ir_a(at, 'Chat')
+    ir_a(at, 'Mis notas')
+    assert at.text_input(key='media_notas').value == '8,5' and at.session_state.notas_manuales is not None
+
+
+def test_con_un_plan_pendiente_en_otra_pestana_sale_un_aviso_que_lleva_al_chat(app):
+    at = pedir_plan(app, existentes=6)
+    assert not any('pendiente de confirmar' in w.value for w in at.warning)      # en el chat no hace falta el aviso: la tarjeta está ahí
+    ir_a(at, 'Mis notas')
+    assert any(w.value == 'Tienes un plan de estudio pendiente de confirmar en «Chat».' for w in at.warning)
+    assert not tiene_tarjeta_plan(at)                                           # la tarjeta solo se dibuja en «Chat»
+    boton(at, 'Ir a «Chat»').click().run()
+    assert seccion_actual(at) == 'Chat' and tiene_tarjeta_plan(at)
+    assert not any('pendiente de confirmar' in w.value for w in at.warning) and app.puente.plan_llamadas == [False]
+
+
+def test_con_un_borrador_pendiente_en_otra_pestana_sale_el_aviso_y_enviar_sigue_pidiendo_confirmacion(app):
+    at = app('correo_orientador')
+    at.chat_input[0].set_value('escribe a mi orientador').run()
+    ir_a(at, 'Mis datos')
+    assert any(w.value == 'Tienes un borrador de correo pendiente de confirmar en «Chat».' for w in at.warning)
+    assert not app.puente.enviados and 'Enviar al orientador' not in [b.label for b in at.button]
+    boton(at, 'Ir a «Chat»').click().run()
+    assert seccion_actual(at) == 'Chat' and any('Borrador pendiente' in s.value for s in at.subheader) and not app.puente.enviados
+
+
+def test_sin_nada_pendiente_no_hay_aviso(app):
+    at = app('normativa', seccion='Mis notas')
+    assert not at.warning and 'Ir a «Chat»' not in [b.label for b in at.button]

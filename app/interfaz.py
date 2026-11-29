@@ -5,6 +5,8 @@
 - Plan de estudio: si ya hay sesiones en el calendario, solo «Sustituir mi plan» (confirmación explícita) las borra.
 - Notas: se pueden leer de la hoja «Mis notas» de Drive o introducir a mano (funciona sin Google).
 - Panel «Traza de la sesión» con cada paso: agente, herramienta, permiso, tokens, segundos y fallos.
+- Tres secciones en una barra con aspecto de pestañas («Mis notas», «Mis datos», «Chat»); se abre en «Chat». La elegida vive en el estado
+  de la sesión (no es `st.tabs`: mientras el modelo trabaja la página se recarga sola y `st.tabs` puede volver a la primera pestaña).
 """
 import sys
 import time
@@ -31,6 +33,9 @@ from app.tabla_notas import (ANCHOS_TABLA, OPCIONES_FASE, OPCIONES_PONDERACION, 
 
 FUENTES_NOTAS = ['Hoja de Google', 'Simulación a mano']      # selector de la barra lateral: de dónde sale la nota que calcula la calculadora
 FUENTE_DE = {'Hoja de Google': 'hoja', 'Simulación a mano': 'formulario'}
+SECCIONES = ['Mis notas', 'Mis datos', 'Chat']      # orden de la barra de pestañas; al abrir la app se muestra «Chat»
+SECCION_INICIAL = 'Chat'
+CAMPOS_QUE_SOBREVIVEN = ('media_notas', 'corte_notas', 'pond_a', 'pond_b')   # widgets que solo se dibujan en «Mis notas»
 INSTRUCCIONES_HOJA = ('Ábrela con la cuenta de Google conectada, rellénala y luego pídeme «calcula mi nota de admisión».')
 
 
@@ -167,7 +172,7 @@ def zona_que_nota_necesito():
     with st.expander('¿Qué nota necesito?'):
         st.caption('Dime la nota de admisión que buscas y las ponderaciones de tus dos materias, y te calculo la nota mínima que necesitas en la PAU.')
         with st.form('form_necesito'):
-            corte = st.text_input('Nota de corte que buscas')
+            corte = st.text_input('Nota de corte que buscas', key='corte_notas')
             c1, c2 = st.columns(2)
             a = c1.selectbox('Ponderación de la materia de modalidad (fase de acceso)', nota_necesaria_opciones(), index=2, key='pond_a')
             b = c2.selectbox('Ponderación de la materia de la fase de admisión', nota_necesaria_opciones(), index=2, key='pond_b')
@@ -204,7 +209,7 @@ def zona_contacto():
     """Datos de contacto a mano (para quien no usa Google): junto a la tabla de notas. Si están vacíos se usan los de la hoja o, en la demo, los de .env."""
     ss = st.session_state
     c = ss.contacto_manual or {}
-    with st.expander('Tus datos de contacto (para el correo a tu orientador)', expanded=not c):
+    with st.expander('Mis datos de contacto (para el correo a mi orientador)', expanded=not c):
         with st.form('form_contacto'):
             st.caption('El correo se escribe siempre a la dirección que pongas aquí; el modelo no puede cambiarla. '
                        'Si dejas un campo vacío se usa el de la pestaña «Datos» de tu hoja «Mis notas».')
@@ -270,7 +275,7 @@ def cuenta_atras_cabecera():
         return
     tipo, dias = estado
     if tipo == 'futuro':
-        st.metric('Días para tu primer examen', dias)
+        st.metric('Días para mi primer examen', dias)
     elif tipo == 'hoy':
         st.success('¡Hoy es tu primer examen!')
     else:
@@ -382,18 +387,21 @@ def lanzar_siguiente(recursos):
     ss.trabajo = peticiones.Trabajo(peticion, lambda: orq.atender(peticion, **argumentos))
 
 
-def mostrar_trabajo():
+def mostrar_trabajo(visible=True):
     """Vigila la petición que está trabajando y, cuando termina, aplica su resultado a la sesión exactamente una vez.
 
     Si el estudiante toca otro control, Streamlit relanza el script mientras el viejo sigue vigilando: el viejo muere en su siguiente
     dibujo (por eso se dibuja en cada vuelta, también sin texto) y el nuevo vuelve a vigilar el MISMO trabajo, sin volver a llamar al
-    modelo. El resultado se guarda antes de salir del spinner (su salida es otra llamada a `st.*` que puede interrumpir)."""
+    modelo. El resultado se guarda antes de salir del spinner (su salida es otra llamada a `st.*` que puede interrumpir).
+
+    Con `visible=False` (el estudiante está en otra sección) se vigila igual, pero sin dibujar el chat: solo un aviso de espera."""
     ss, t = st.session_state, st.session_state.trabajo
-    with st.chat_message('assistant'):
+    with st.chat_message('assistant') if visible else st.container():
         hueco = st.empty()
-        with st.spinner('Pensando... (en CPU puede tardar uno o dos minutos)'):
+        with st.spinner('Pensando... (en CPU puede tardar uno o dos minutos)' if visible else
+                        'El chat sigue trabajando en mi petición… (puedes seguir aquí; la respuesta estará en «Chat»)'):
             while not t.hecho.wait(0.3):
-                hueco.markdown(t.parcial or ' ')       # texto crudo del modelo mientras llega; luego se sustituye por el validado
+                hueco.markdown((t.parcial or ' ') if visible else ' ')       # texto crudo del modelo mientras llega; luego se sustituye por el validado
             if t.reclamar():                            # solo un script aplica el resultado; el otro espera a que termine
                 ss.trabajo = None
                 if t.error is None:
@@ -407,43 +415,78 @@ def mostrar_trabajo():
                 t.aplicado.wait(5)
         if t.error is not None:
             raise t.error
+        if not visible:
+            return
         hueco.markdown(t.resultado['texto'])
         if t.resultado.get('intencion'):
             st.caption(f"Tipo de petición: {t.resultado['intencion']}")
 
 
+def ir_al_chat():
+    """Callback del botón del aviso: cambia la sección ANTES de que se dibuje la barra (así se puede escribir su clave)."""
+    st.session_state.seccion = 'Chat'
+
+
+def barra_secciones():
+    """Barra de pestañas arriba. Es un control con clave `seccion`: su valor vive en el estado de la sesión, así que NO cambia con las
+    recargas (tampoco mientras el modelo trabaja). Devuelve la sección activa (si se deselecciona, se queda la anterior)."""
+    ss = st.session_state
+    elegida = st.segmented_control('Sección', SECCIONES, default=SECCION_INICIAL, key='seccion', label_visibility='collapsed',
+                                   width='stretch')
+    ss.seccion_activa = elegida or ss.get('seccion_activa', SECCION_INICIAL)
+    return ss.seccion_activa
+
+
+def aviso_pendiente(seccion):
+    """Si hay un plan o un borrador esperando confirmación y el estudiante está en otra pestaña, un aviso corto que le lleva a «Chat»."""
+    ss = st.session_state
+    if seccion == 'Chat' or not (ss.borrador or ss.plan_pendiente):
+        return
+    que = ' y '.join(n for n, hay in (('un plan de estudio', ss.plan_pendiente), ('un borrador de correo', ss.borrador)) if hay)
+    with st.container(border=True):
+        st.warning(f'Tienes {que} pendiente de confirmar en «Chat».')
+        st.button('Ir a «Chat»', on_click=ir_al_chat)
+
+
 def main():
     st.set_page_config(page_title='Nota en Claro', page_icon='📝')
     iniciar_sesion()
+    ss = st.session_state
+    for clave in CAMPOS_QUE_SOBREVIVEN:      # un widget que no se dibuja en una vuelta pierde su valor: así se conserva al cambiar de sección
+        if clave in ss:
+            ss[clave] = ss[clave]
     recursos = cargar_recursos()
     st.title('Nota en Claro')
     st.caption('Dudas sobre la PAU de Madrid con la fuente citada, cálculo de tu nota de admisión, plan de estudio, informes y correo a tu orientador.')
     barra_lateral(recursos)
     cuenta_atras_cabecera()
-    st.subheader('Mis notas')
-    zona_notas_manuales()
-    zona_panel_notas(recursos)
-    zona_que_nota_necesito()
-    st.subheader('Tus datos')
-    zona_contacto()
-    st.divider()
-    st.subheader('Chat')
-    ss = st.session_state
-    peticion = peticiones.descartar_repetida(ss, st.chat_input('Escribe tu petición'))
-    if peticion:
-        ss.mensajes.append(('user', peticion))      # sin llamadas a st.* entre estas dos líneas: no se pierde una sin la otra
-        ss.pendientes.append(peticion)
-    for rol, texto in ss.mensajes:
-        with st.chat_message(rol):
-            st.markdown(texto)
-    lanzar_siguiente(recursos)
+    seccion = barra_secciones()
+    aviso_pendiente(seccion)
+    if seccion == 'Mis notas':
+        zona_notas_manuales()
+        zona_panel_notas(recursos)
+        zona_que_nota_necesito()
+    elif seccion == 'Mis datos':
+        zona_contacto()
+    else:
+        peticion = peticiones.descartar_repetida(ss, st.chat_input('Escribe tu petición'))
+        if peticion:
+            ss.mensajes.append(('user', peticion))      # sin llamadas a st.* entre estas dos líneas: no se pierde una sin la otra
+            ss.pendientes.append(peticion)
+        for rol, texto in ss.mensajes:
+            with st.chat_message(rol):
+                st.markdown(texto)
+    lanzar_siguiente(recursos)           # la cola sigue avanzando aunque el estudiante esté en otra sección
     if ss.trabajo is not None:
-        mostrar_trabajo()
+        mostrar_trabajo(visible=seccion == 'Chat')
+        if seccion != 'Chat':
+            st.rerun()                   # terminó fuera del chat: se vuelve a pintar para que salga el aviso de plan o borrador pendiente
     if ss.pendientes:
         st.rerun()
-    tarjeta_borrador(recursos)
-    tarjeta_plan(recursos)
-    panel_traza()
+    if seccion == 'Chat':
+        tarjeta_borrador(recursos)
+        tarjeta_plan(recursos)
+        panel_traza()
 
 
 main()

@@ -445,7 +445,7 @@ def test_la_franja_solo_se_usa_en_el_plan(tmp_path):
 
 def test_el_mensaje_de_faltan_nombres_dice_donde_escribirlos():
     assert MENSAJE_FALTAN_NOMBRES == ('Faltan tu nombre o el de tu orientador, y sin ellos no creo el borrador (no firmo con un nombre inventado). '
-                                      'Escríbelos en «Tus datos de contacto» de la página principal o en la pestaña «Datos» de tu hoja «Mis notas», '
+                                      'Escríbelos en la sección «Mis datos» de la página principal o en la pestaña «Datos» de tu hoja «Mis notas», '
                                       'y vuelve a pedírmelo.')
 
 

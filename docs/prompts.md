@@ -228,3 +228,26 @@ Respuesta a la pregunta de Claude Code: opción «Usar «—»».
 > d) Documenta en docs/decisiones.md los resultados, junto a los originales (19/20 en acierto@3), y comenta en particular la pregunta 1 («fase general» frente a «fase de acceso», el término del Real Decreto 534/2024).
 >
 > Al terminar, dame un resumen corto: resultado de la tarea 1; confirmación de la tarea 2; tabla de la tarea 3 con la anotación de cada pregunta, si acertó la recuperación, si la respuesta fue correcta o se abstuvo, y los tiempos; commits.
+
+
+## 2026-11-29 · Sesión 13 · pestañas y colores de la interfaz
+**Modelo:** Sonnet 5.5 · esfuerzo bajo · modo: no consta en la sesión (a completar por el equipo)
+
+> Lee CLAUDE.md. Mejora del diseño de la interfaz, sin cambiar la lógica. No toques Google real. Tests en verde con .\.venv\Scripts\python.exe -m pytest -q, git status limpio y sin push. Registra este prompt en docs/prompts.md como sesión 13 y las decisiones en docs/decisiones.md.
+>
+> COMMIT 1 · Pestañas
+> - Una barra arriba, con aspecto de pestañas, con tres secciones en este orden: «Mis notas» (tabla a mano, gráfico y «¿Qué nota necesito?»), «Mis datos» (datos de contacto) y «Chat» (chat, tarjetas pendientes de plan y de correo, y traza). Al abrir la app se muestra «Chat».
+> - No uses st.tabs: mientras el modelo trabaja la página se recarga sola y st.tabs puede volver a la primera pestaña. Guarda la sección elegida en el estado de la sesión (por ejemplo, con un control horizontal con aspecto de pestañas), de forma que NO cambie sola con las recargas, tampoco mientras el modelo trabaja. Test que lo compruebe.
+> - Si hay un plan o un borrador pendiente y el estudiante está en otra pestaña, muestra un aviso corto que le lleve a «Chat».
+> - La barra lateral se queda como está.
+> - Primera persona en todos los títulos: «Tus datos de contacto (para el correo a tu orientador)» pasa a «Mis datos de contacto (para el correo a mi orientador)». Actualiza también los mensajes que nombran esa sección (por ejemplo, MENSAJE_FALTAN_NOMBRES) y adapta los tests que buscan esos textos.
+>
+> COMMIT 2 · Colores y espacio
+> - Tema en .streamlit/config.toml: azul marino como color principal y naranja como acento, fondo principal blanco y barra lateral en un tono muy claro de azul. Contraste del texto ≥ 4,5:1 en todas las zonas (mídelo y dime las cifras).
+> - Naranja para lo que debe destacar: la pestaña activa, la cuenta atrás y los avisos. En el gráfico de notas, aprobadas en azul marino y suspensas en naranja.
+> - Más aire: separación entre secciones y las tarjetas con borde o un fondo suave, para que no quede todo junto.
+> - Sin CSS frágil: si hace falta algo de estilo propio, que sea mínimo y esté comentado.
+>
+> Comprueba el resultado en una página de prueba con Google simulado, como hiciste con la tabla.
+>
+> Al terminar, dame un resumen corto: cómo has hecho las pestañas y por qué no cambian solas; colores elegidos y contraste medido; tests (total y adaptados); commits; y los pasos de la prueba manual.

@@ -50,6 +50,18 @@ Observaciones (medidas en esta tanda):
 - En normativa casi toda la caché reutilizada es el prompt del coordinador (~213 tokens); el prompt del RAG apenas se reutiliza (3 tokens), porque los fragmentos recuperados cambian con cada pregunta.
 - **Fallo de enrutado, medido en la tanda anterior (conservada en `eval/salidas/consumo/tanda1_con_errores_de_enrutado/`):** de las 15 frases de la primera tanda, 2 las clasificó mal el coordinador como `nota_admision` («¿Qué nota mínima necesito en la PAU para poder acceder a la universidad?» y «Redacta un mensaje para mi orientador: quiero preguntarle por las notas de corte»). Esas ejecuciones no medían su tipo, así que **sustituí esas dos frases** y repetí la tanda completa; la tabla de arriba es la segunda tanda. La muestra es pequeña (2/15) y las frases se cambiaron después de ver el resultado: no es una tasa de error del coordinador (esa se mide con `eval/evaluar_coordinador.py`).
 
+### Acierto del coordinador con frases nuevas (medido, primera tanda: 13/15)
+En la primera tanda cada una de las 15 frases (3 por tipo, escritas para esta medida y que no están en `data/eval/intenciones*.json`) pasó por el coordinador real (`qwen3:4b-instruct`, salida JSON por esquema, mismo protocolo). La intención esperada es el tipo que se pretendía medir. Resultado: **13/15** correctas (87 %). Datos: `eval/salidas/consumo/tanda1_con_errores_de_enrutado/consumo.jsonl` (campo `intencion`).
+
+Las dos que clasificó mal:
+
+| Frase | Esperada | Elegida por el coordinador |
+|---|---|---|
+| «¿Qué nota mínima necesito en la PAU para poder acceder a la universidad?» | normativa | nota_admision |
+| «Redacta un mensaje para mi orientador: quiero preguntarle por las notas de corte» | correo_orientador | nota_admision |
+
+Ambas acabaron en la calculadora de nota (una sola llamada, sin RAG ni correo), así que el estudiante habría recibido el cálculo de su nota en vez de la respuesta pedida. Es una muestra pequeña (15) y solo una tanda con semilla 42: indica el tipo de fallo (peticiones que mencionan «nota» o «notas» sin pedir calcular la propia), no una tasa fiable. No se ha cambiado el coordinador. Con las frases sustituidas, la segunda tanda dio 15/15, pero no cuenta como acierto: las sustitutas se eligieron después de ver el fallo.
+
 ### Registros de evaluaciones anteriores (medido entonces, no repetido ahora)
 | Fuente | Qué mide | Cifras (media y rango) |
 |---|---|---|

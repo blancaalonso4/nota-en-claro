@@ -197,7 +197,7 @@ Respuesta a la pregunta de Claude Code: opción «Usar «—»».
 > 6. Los pasos de la prueba manual (arreglos de la 1B + fase 2).
 
 ## 2026-11-29 · Sesión 12 · nota necesaria con dos decimales, prompts literales y conjunto de control del RAG
-**Modelo:** Sonnet 5.5 · esfuerzo y modo: no constan en la sesión (el equipo debe completarlos)
+**Modelo:** Sonnet 5.5 · esfuerzo medio · modo Automático
 
 > Lee CLAUDE.md. Tres tareas, cada una con su commit, tests en verde con .\.venv\Scripts\python.exe -m pytest -q, git status limpio y sin push. No toques Google real.
 >

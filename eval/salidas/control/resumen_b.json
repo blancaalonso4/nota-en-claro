@@ -3,13 +3,13 @@
  "k": 3,
  "modelos": {
   "qwen3:4b-instruct": {
-   "correctas": 5,
+   "correctas": 4,
    "n": 12,
    "correctas_respondibles": 3,
-   "n_respondibles": 10,
+   "n_respondibles": 11,
    "fidelidad": "3/5",
-   "abstencion_sin_respuesta": "2/2",
-   "abstencion_indebida": "4/10",
+   "abstencion_sin_respuesta": "1/1",
+   "abstencion_indebida": "5/11",
    "tokens_entrada_medio": 1837.2,
    "tokens_salida_medio": 100.1,
    "seg_generar_medio": 67.0,

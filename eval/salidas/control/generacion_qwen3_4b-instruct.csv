@@ -10,4 +10,4 @@ C08,normal,1,0,,1,1,1,1923,228,93.02,3.922,"Sí, puedes llevar calculadora al ex
 C09,normal,1,0,,0,0,0,1847,65,62.23,3.884,"Sí, hay convocatoria extraordinaria.",doc07_v025,doc08_v000 doc07_v025 doc16_v021
 C10,sin_respuesta,0,1,el modelo dice NO CONSTA,0,1,1,1557,63,46.11,3.126,NO CONSTA,,doc08_v025 doc13_v012 doc08_v023
 C11,normal,1,0,,1,1,1,1993,98,71.8,3.758,"Los precios públicos por inscripción en la PAU son de 93,02 euros, más 11,63 euros por cada materia de la Fase de Admisión.",doc17_v006,doc17_v006 doc15_v003 doc16_v002
-C12,sin_respuesta,0,1,el modelo dice NO CONSTA,0,1,1,1905,96,67.11,3.359,NO CONSTA,,doc18_v002 doc16_v008 doc13_v002
+C12,dificil,0,1,el modelo dice NO CONSTA,0,0,0,1905,96,67.11,3.359,NO CONSTA,,doc18_v002 doc16_v008 doc13_v002

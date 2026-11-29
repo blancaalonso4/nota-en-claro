@@ -238,11 +238,30 @@
     },
     {
       "id": "C12",
-      "tipo": "sin_respuesta",
+      "tipo": "dificil",
       "pregunta": "¿Me dejan hacer la PAU si tengo una asignatura de 2.º suspensa?",
-      "anclas": [],
-      "dato_clave": [],
-      "anotacion": "Juicio del anotador (discutible): el corpus solo exige estar en posesión del título de Bachiller (doc07 art. 4; doc08), pero no dice nada de una asignatura de 2.º suspensa; la palabra «suspensa» no aparece en ningún documento en ese sentido (grep de «suspens» y «pendiente»). Se anota como sin respuesta; si el equipo considera que «sin título no hay PAU» responde, habría que reclasificarla."
+      "anclas": [
+        {
+          "alternativas": [
+            {
+              "doc": "doc07",
+              "texto": "Podrán participar en la prueba de acceso a la universidad regulada en este capítulo quienes estén en posesión del título de Bachiller"
+            },
+            {
+              "doc": "doc07",
+              "texto": "estando en posesión del título de Bachiller del Sistema Educativo Español o equivalente, superen la prueba de acceso a la universidad"
+            },
+            {
+              "doc": "doc08",
+              "texto": "Tener el título de Bachillerato o equivalente"
+            }
+          ]
+        }
+      ],
+      "dato_clave": [
+        "título de Bachiller|título de Bachillerato|posesión del título"
+      ],
+      "anotacion": "Respuesta indirecta (reclasificada el 2026-11-29 por el equipo, igual que C06): para presentarse a la PAU hace falta el título de Bachiller (doc07 art. 10.1, «Podrán participar en la prueba de acceso… quienes estén en posesión del título de Bachiller»; también art. 4 y doc08), y con una asignatura de 2.º suspensa no se tiene. El corpus no dice la última parte expresamente: hay que encadenar las dos."
     }
   ]
 }

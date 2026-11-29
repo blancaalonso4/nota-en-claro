@@ -1,0 +1,12 @@
+{
+ "fecha": "2026-11-29T14:07:32+01:00",
+ "modelo": "qwen3:4b-instruct",
+ "semilla": 42,
+ "temperature": 0.0,
+ "think": false,
+ "num_thread": 8,
+ "num_ctx": 4096,
+ "num_predict_rag": 300,
+ "k": 3,
+ "google": "simulado"
+}

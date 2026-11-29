@@ -1,0 +1,14 @@
+{
+  "notes": [
+    "The project filter applies only to Claude Code usage."
+  ],
+  "session": [],
+  "totals": {
+    "cacheCreationTokens": 0,
+    "cacheReadTokens": 0,
+    "inputTokens": 0,
+    "outputTokens": 0,
+    "totalCost": 0,
+    "totalTokens": 0
+  }
+}

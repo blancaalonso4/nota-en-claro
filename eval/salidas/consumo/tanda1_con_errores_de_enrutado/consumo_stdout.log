@@ -1,0 +1,102 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|##########| 199/199 [00:00<00:00, 2087.25it/s]
+Loading weights:   0%|          | 0/201 [00:00<?, ?it/s]Loading weights:  31%|###       | 62/201 [00:00<00:00, 614.46it/s]Loading weights: 100%|##########| 201/201 [00:00<00:00, 1914.01it/s]
+{"tipo": "normativa", "n": 1, "peticion": "¿Cuántos días tengo para pedir la revisión de una nota de la PAU?", "intencion": "normativa", "error": false, "llamadas_modelo": 2, "tokens_entrada": 2102, "tokens_salida": 27, "llamadas_en_log": 2, "tokens_reutilizados": 4, "detalle_llamadas": [{"agente": "coordinador", "entrada": 236, "salida": 19, "segundos": 7.07}, {"agente": "normativa", "entrada": 1866, "salida": 8, "segundos": 57.81}], "segundos": 68.08}
+{"tipo": "normativa", "n": 2, "peticion": "¿Qué nota mínima necesito en la PAU para poder acceder a la universidad?", "intencion": "nota_admision", "error": false, "llamadas_modelo": 1, "tokens_entrada": 236, "tokens_salida": 21, "llamadas_en_log": 1, "tokens_reutilizados": 212, "detalle_llamadas": [{"agente": "coordinador", "entrada": 236, "salida": 21, "segundos": 2.76}], "segundos": 2.77}
+{"tipo": "normativa", "n": 3, "peticion": "¿Cuántas veces puedo presentarme a la PAU para subir nota?", "intencion": "normativa", "error": false, "llamadas_modelo": 2, "tokens_entrada": 1966, "tokens_salida": 118, "llamadas_en_log": 2, "tokens_reutilizados": 215, "detalle_llamadas": [{"agente": "coordinador", "entrada": 233, "salida": 19, "segundos": 2.38}, {"agente": "normativa", "entrada": 1733, "salida": 99, "segundos": 67.93}], "segundos": 73.27}
+{"tipo": "nota", "n": 1, "peticion": "¿Cuál es mi nota de admisión con las notas que tengo?", "intencion": "nota_admision", "error": false, "llamadas_modelo": 1, "tokens_entrada": 231, "tokens_salida": 21, "llamadas_en_log": 1, "tokens_reutilizados": 213, "detalle_llamadas": [{"agente": "coordinador", "entrada": 231, "salida": 21, "segundos": 2.35}], "segundos": 2.36}
+{"tipo": "nota", "n": 2, "peticion": "Calcula mi nota de admisión", "intencion": "nota_admision", "error": false, "llamadas_modelo": 1, "tokens_entrada": 223, "tokens_salida": 21, "llamadas_en_log": 1, "tokens_reutilizados": 211, "detalle_llamadas": [{"agente": "coordinador", "entrada": 223, "salida": 21, "segundos": 2.17}], "segundos": 2.17}
+{"tipo": "nota", "n": 3, "peticion": "¿Con mis notas, qué nota de admisión me sale?", "intencion": "nota_admision", "error": false, "llamadas_modelo": 1, "tokens_entrada": 229, "tokens_salida": 21, "llamadas_en_log": 1, "tokens_reutilizados": 211, "detalle_llamadas": [{"agente": "coordinador", "entrada": 229, "salida": 21, "segundos": 2.35}], "segundos": 2.36}
+[11/29/26 13:46:23] INFO     Processing request of type           server.py:733
+                             ListToolsRequest                                  
+                    INFO     Processing request of type           server.py:733
+                             ListToolsRequest                                  
+                    INFO     Processing request of type           server.py:733
+                             ListToolsRequest                                  
+[11/29/26 13:46:54] INFO     HTTP Request: POST                 _client.py:1025
+                             http://127.0.0.1:11434/api/chat                   
+                             "HTTP/1.1 200 OK"                                 
+[11/29/26 13:47:36] INFO     HTTP Request: POST                 _client.py:1025
+                             http://127.0.0.1:11434/api/chat                   
+                             "HTTP/1.1 200 OK"                                 
+[11/29/26 13:48:03] INFO     HTTP Request: POST                 _client.py:1025
+                             http://127.0.0.1:11434/api/chat                   
+                             "HTTP/1.1 200 OK"                                 
+{"tipo": "plan", "n": 1, "peticion": "Hazme un plan de estudio para esta semana", "intencion": "plan_estudio", "error": false, "llamadas_modelo": 4, "tokens_entrada": 4164, "tokens_salida": 410, "llamadas_en_log": 4, "tokens_reutilizados": 2727, "detalle_llamadas": [{"agente": "coordinador", "entrada": 225, "salida": 21, "segundos": 2.22}, {"agente": "acciones", "entrada": 838, "salida": 66, "segundos": 31.85}, {"agente": "acciones", "entrada": 1437, "salida": 174, "segundos": 42.09}, {"agente": "acciones", "entrada": 1664, "salida": 149, "segundos": 26.83}], "segundos": 103.14}
+[11/29/26 13:48:07] INFO     HTTP Request: POST                 _client.py:1025
+                             http://127.0.0.1:11434/api/chat                   
+                             "HTTP/1.1 200 OK"                                 
+[11/29/26 13:48:18] INFO     HTTP Request: POST                 _client.py:1025
+                             http://127.0.0.1:11434/api/chat                   
+                             "HTTP/1.1 200 OK"                                 
+[11/29/26 13:49:05] INFO     HTTP Request: POST                 _client.py:1025
+                             http://127.0.0.1:11434/api/chat                   
+                             "HTTP/1.1 200 OK"                                 
+{"tipo": "plan", "n": 2, "peticion": "Necesito organizar mis estudios de los próximos días, ¿me haces un plan?", "intencion": "plan_estudio", "error": false, "llamadas_modelo": 3, "tokens_entrada": 2540, "tokens_salida": 262, "llamadas_en_log": 3, "tokens_reutilizados": 1916, "detalle_llamadas": [{"agente": "coordinador", "entrada": 239, "salida": 21, "segundos": 2.72}, {"agente": "acciones", "entrada": 851, "salida": 66, "segundos": 11.58}, {"agente": "acciones", "entrada": 1450, "salida": 175, "segundos": 46.69}], "segundos": 61.01}
+[11/29/26 13:49:09] INFO     HTTP Request: POST                 _client.py:1025
+                             http://127.0.0.1:11434/api/chat                   
+                             "HTTP/1.1 200 OK"                                 
+[11/29/26 13:49:20] INFO     HTTP Request: POST                 _client.py:1025
+                             http://127.0.0.1:11434/api/chat                   
+                             "HTTP/1.1 200 OK"                                 
+[11/29/26 13:50:04] INFO     HTTP Request: POST                 _client.py:1025
+                             http://127.0.0.1:11434/api/chat                   
+                             "HTTP/1.1 200 OK"                                 
+[11/29/26 13:50:30] INFO     HTTP Request: POST                 _client.py:1025
+                             http://127.0.0.1:11434/api/chat                   
+                             "HTTP/1.1 200 OK"                                 
+{"tipo": "plan", "n": 3, "peticion": "Prepárame un calendario de estudio para estos 7 días", "intencion": "plan_estudio", "error": false, "llamadas_modelo": 4, "tokens_entrada": 4181, "tokens_salida": 410, "llamadas_en_log": 4, "tokens_reutilizados": 3521, "detalle_llamadas": [{"agente": "coordinador", "entrada": 230, "salida": 21, "segundos": 2.54}, {"agente": "acciones", "entrada": 842, "salida": 66, "segundos": 11.18}, {"agente": "acciones", "entrada": 1441, "salida": 174, "segundos": 44.24}, {"agente": "acciones", "entrada": 1668, "salida": 149, "segundos": 26.48}], "segundos": 84.45}
+[11/29/26 13:50:33] INFO     HTTP Request: POST                 _client.py:1025
+                             http://127.0.0.1:11434/api/chat                   
+                             "HTTP/1.1 200 OK"                                 
+[11/29/26 13:50:46] INFO     HTTP Request: POST                 _client.py:1025
+                             http://127.0.0.1:11434/api/chat                   
+                             "HTTP/1.1 200 OK"                                 
+[11/29/26 13:51:19] INFO     HTTP Request: POST                 _client.py:1025
+                             http://127.0.0.1:11434/api/chat                   
+                             "HTTP/1.1 200 OK"                                 
+{"tipo": "informe", "n": 1, "peticion": "Guárdame un informe con mis notas", "intencion": "informe", "error": false, "llamadas_modelo": 3, "tokens_entrada": 1351, "tokens_salida": 214, "llamadas_en_log": 3, "tokens_reutilizados": 617, "detalle_llamadas": [{"agente": "coordinador", "entrada": 226, "salida": 19, "segundos": 2.12}, {"agente": "acciones", "entrada": 386, "salida": 18, "segundos": 12.5}, {"agente": "acciones", "entrada": 739, "salida": 177, "segundos": 33.22}], "segundos": 47.85}
+[11/29/26 13:51:22] INFO     HTTP Request: POST                 _client.py:1025
+                             http://127.0.0.1:11434/api/chat                   
+                             "HTTP/1.1 200 OK"                                 
+[11/29/26 13:51:25] INFO     HTTP Request: POST                 _client.py:1025
+                             http://127.0.0.1:11434/api/chat                   
+                             "HTTP/1.1 200 OK"                                 
+[11/29/26 13:52:04] INFO     HTTP Request: POST                 _client.py:1025
+                             http://127.0.0.1:11434/api/chat                   
+                             "HTTP/1.1 200 OK"                                 
+{"tipo": "informe", "n": 2, "peticion": "Hazme un informe de cómo voy en cada asignatura", "intencion": "informe", "error": false, "llamadas_modelo": 3, "tokens_entrada": 1357, "tokens_salida": 245, "llamadas_en_log": 3, "tokens_reutilizados": 987, "detalle_llamadas": [{"agente": "coordinador", "entrada": 228, "salida": 19, "segundos": 2.25}, {"agente": "acciones", "entrada": 388, "salida": 18, "segundos": 2.97}, {"agente": "acciones", "entrada": 741, "salida": 208, "segundos": 38.46}], "segundos": 43.69}
+[11/29/26 13:52:07] INFO     HTTP Request: POST                 _client.py:1025
+                             http://127.0.0.1:11434/api/chat                   
+                             "HTTP/1.1 200 OK"                                 
+[11/29/26 13:52:10] INFO     HTTP Request: POST                 _client.py:1025
+                             http://127.0.0.1:11434/api/chat                   
+                             "HTTP/1.1 200 OK"                                 
+[11/29/26 13:52:54] INFO     HTTP Request: POST                 _client.py:1025
+                             http://127.0.0.1:11434/api/chat                   
+                             "HTTP/1.1 200 OK"                                 
+{"tipo": "informe", "n": 3, "peticion": "Quiero un informe de mis notas en mi Drive", "intencion": "informe", "error": false, "llamadas_modelo": 3, "tokens_entrada": 1354, "tokens_salida": 297, "llamadas_en_log": 3, "tokens_reutilizados": 986, "detalle_llamadas": [{"agente": "coordinador", "entrada": 227, "salida": 19, "segundos": 2.8}, {"agente": "acciones", "entrada": 387, "salida": 18, "segundos": 2.85}, {"agente": "acciones", "entrada": 740, "salida": 260, "segundos": 43.93}], "segundos": 49.59}
+[11/29/26 13:52:57] INFO     HTTP Request: POST                 _client.py:1025
+                             http://127.0.0.1:11434/api/chat                   
+                             "HTTP/1.1 200 OK"                                 
+[11/29/26 13:53:16] INFO     HTTP Request: POST                 _client.py:1025
+                             http://127.0.0.1:11434/api/chat                   
+                             "HTTP/1.1 200 OK"                                 
+[11/29/26 13:53:32] INFO     HTTP Request: POST                 _client.py:1025
+                             http://127.0.0.1:11434/api/chat                   
+                             "HTTP/1.1 200 OK"                                 
+{"tipo": "correo", "n": 1, "peticion": "Escribe un correo a mi orientador pidiéndole una reunión para hablar de mi grado", "intencion": "correo_orientador", "error": false, "llamadas_modelo": 3, "tokens_entrada": 1378, "tokens_salida": 161, "llamadas_en_log": 3, "tokens_reutilizados": 777, "detalle_llamadas": [{"agente": "coordinador", "entrada": 237, "salida": 20, "segundos": 2.54}, {"agente": "acciones", "entrada": 539, "salida": 25, "segundos": 18.97}, {"agente": "acciones", "entrada": 602, "salida": 116, "segundos": 15.64}], "segundos": 37.16}
+[11/29/26 13:53:36] INFO     HTTP Request: POST                 _client.py:1025
+                             http://127.0.0.1:11434/api/chat                   
+                             "HTTP/1.1 200 OK"                                 
+{"tipo": "correo", "n": 2, "peticion": "Redacta un mensaje para mi orientador: quiero preguntarle por las notas de corte", "intencion": "nota_admision", "error": false, "llamadas_modelo": 1, "tokens_entrada": 237, "tokens_salida": 21, "llamadas_en_log": 1, "tokens_reutilizados": 211, "detalle_llamadas": [{"agente": "coordinador", "entrada": 237, "salida": 21, "segundos": 2.66}], "segundos": 2.67}
+[11/29/26 13:53:39] INFO     HTTP Request: POST                 _client.py:1025
+                             http://127.0.0.1:11434/api/chat                   
+                             "HTTP/1.1 200 OK"                                 
+[11/29/26 13:53:43] INFO     HTTP Request: POST                 _client.py:1025
+                             http://127.0.0.1:11434/api/chat                   
+                             "HTTP/1.1 200 OK"                                 
+[11/29/26 13:54:00] INFO     HTTP Request: POST                 _client.py:1025
+                             http://127.0.0.1:11434/api/chat                   
+                             "HTTP/1.1 200 OK"                                 
+{"tipo": "correo", "n": 3, "peticion": "Mándale un correo a mi orientador contándole que estoy agobiado con los exámenes", "intencion": "correo_orientador", "error": false, "llamadas_modelo": 3, "tokens_entrada": 1384, "tokens_salida": 174, "llamadas_en_log": 3, "tokens_reutilizados": 1289, "detalle_llamadas": [{"agente": "coordinador", "entrada": 239, "salida": 20, "segundos": 2.57}, {"agente": "acciones", "entrada": 541, "salida": 25, "segundos": 4.3}, {"agente": "acciones", "entrada": 604, "salida": 129, "segundos": 16.77}], "segundos": 23.64}

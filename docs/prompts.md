@@ -253,7 +253,7 @@ Respuesta a la pregunta de Claude Code: opción «Usar «—»».
 > Al terminar, dame un resumen corto: cómo has hecho las pestañas y por qué no cambian solas; colores elegidos y contraste medido; tests (total y adaptados); commits; y los pasos de la prueba manual.
 
 ## 2026-11-29 · Sesión 14 · primera persona, explicación de «¿Qué nota necesito?» y diseño con más personalidad
-**Modelo:** Sonnet 5.5 · esfuerzo bajo · modo: no consta en la sesión (a completar por el equipo)
+**Modelo:** Sonnet 5.5 · esfuerzo bajo · modo Automático
 
 > Lee CLAUDE.md. No toques Google real. Tests en verde con .\.venv\Scripts\python.exe -m pytest -q antes de cada commit, git status limpio y sin push. Registra este prompt en docs/prompts.md como sesión 14 y las decisiones en docs/decisiones.md.
 >
@@ -275,3 +275,16 @@ Respuesta a la pregunta de Claude Code: opción «Usar «—»».
 > Compruébalo en una página de prueba con Google y modelo simulados.
 >
 > Al terminar, dame un resumen corto: fuentes elegidas y su licencia; colores y contraste medido; tests (total y adaptados); commits; y los pasos de la prueba manual.
+
+## 2026-11-29 · Sesión 15 · consumo de tokens por tipo de petición y coste de construcción
+**Modelo:** Sonnet 5.5 · esfuerzo bajo · modo Automático
+
+> Lee CLAUDE.md. No cambies el código de la app ni toques Google real. Un commit al final, sin push. Registra este prompt en docs/prompts.md como sesión 15, y completa el modo de la sesión 14: fue Automático.
+>
+> MEDIDA 1 · Consumo de tokens por tipo de petición (medido)
+> Con el modelo real (Ollama), Google simulado y el protocolo de medida de siempre, ejecuta 3 veces cada tipo de petición: duda de normativa, cálculo de nota, plan de estudio, informe y borrador de correo al orientador. Usa frases de estudiante normales. Para cada tipo dame la media y el rango de: llamadas al modelo, tokens de entrada, tokens de salida, tokens de entrada reutilizados de la caché (si Ollama permite saberlo; explica cómo lo has medido o por qué no se puede) y segundos. Si hay registros de evaluaciones anteriores con estos datos, úsalos también y di de dónde salen. Guarda los datos en eval/salidas/consumo/ y un resumen en docs/consumo_tokens.md, todo marcado «medido».
+>
+> MEDIDA 2 · Coste de construcción (leído, no estimado)
+> Ejecuta «npx ccusage@latest session» y quédate solo con las sesiones de este proyecto (carpeta proyecto_final_DL). Dame, en total y por día: tokens de entrada, de salida, de escritura en caché y de lectura de caché, y el coste equivalente en USD. Explica cómo has filtrado el proyecto. Añádelo a docs/consumo_tokens.md.
+>
+> Al terminar, dame un resumen corto con las dos tablas.

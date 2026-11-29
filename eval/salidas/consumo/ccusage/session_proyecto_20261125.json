@@ -1,0 +1,42 @@
+{
+  "notes": [
+    "The project filter applies only to Claude Code usage."
+  ],
+  "session": [
+    {
+      "agent": "claude",
+      "cacheCreationTokens": 69059,
+      "cacheReadTokens": 1141648,
+      "inputTokens": 28,
+      "metadata": {
+        "lastActivity": "2026-11-25T17:00:57.724Z"
+      },
+      "modelBreakdowns": [
+        {
+          "cacheCreation1hTokens": 69059,
+          "cacheCreationTokens": 69059,
+          "cacheReadTokens": 1141648,
+          "cost": 0.9981535999999999,
+          "inputTokens": 28,
+          "modelName": "claude-opus-5-5",
+          "outputTokens": 10862
+        }
+      ],
+      "modelsUsed": [
+        "claude-opus-5-5"
+      ],
+      "outputTokens": 10862,
+      "period": "2d77acf3-5bb1-4c65-b0cf-938745b98844",
+      "totalCost": 0.9981535999999999,
+      "totalTokens": 1221597
+    }
+  ],
+  "totals": {
+    "cacheCreationTokens": 69059,
+    "cacheReadTokens": 1141648,
+    "inputTokens": 28,
+    "outputTokens": 10862,
+    "totalCost": 0.9981535999999999,
+    "totalTokens": 1221597
+  }
+}

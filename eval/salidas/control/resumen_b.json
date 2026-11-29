@@ -1,0 +1,39 @@
+{
+ "recuperacion_usada": "con reordenador (top-20)",
+ "k": 3,
+ "modelos": {
+  "qwen3:4b-instruct": {
+   "correctas": 5,
+   "n": 12,
+   "correctas_respondibles": 3,
+   "n_respondibles": 10,
+   "fidelidad": "3/5",
+   "abstencion_sin_respuesta": "2/2",
+   "abstencion_indebida": "4/10",
+   "tokens_entrada_medio": 1837.2,
+   "tokens_salida_medio": 100.1,
+   "seg_generar_medio": 67.0,
+   "seg_generar_max": 93.0,
+   "seg_generar_total": 804.0,
+   "think_enviado": true,
+   "carga_modelo_s": 3.8
+  }
+ },
+ "entorno": {
+  "fecha": "2026-11-29 12:13",
+  "maquina": "HPBlanca · Windows-11-10.0.26200-SP0 · Intel64 Family 6 Model 154 Stepping 4, GenuineIntel · 12 hilos · 15.7 GB RAM · sin GPU",
+  "python": "3.14.10",
+  "ollama": "ollama version is 0.40.19",
+  "modelos_ollama": {
+   "qwen3:4b-instruct": "0edcdef34593 (2.5 GB)",
+   "qwen3:8b": "500a1f067a9f (5.2 GB)"
+  },
+  "librerias": {
+   "torch": "2.15.0",
+   "sentence-transformers": "5.7.0",
+   "transformers": "5.24.1",
+   "numpy": "2.5.5",
+   "ollama": "0.6.3"
+  }
+ }
+}

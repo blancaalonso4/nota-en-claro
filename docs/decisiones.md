@@ -382,3 +382,25 @@ Prueba hecha a mano por el equipo el 2026-11-26 (**observada**, una vez cada cas
 - **Por qué (medido, búsqueda de «decimal» en `data/texto`):** el corpus lo confirma en dos documentos: doc07, art. 14.1 («Cada uno de los ejercicios que comprenden la prueba de acceso se calificará de 0 a 10 puntos, con dos cifras decimales») y doc13 (UPM: «Todos los ejercicios se calificarán de 0 a 10 puntos, con dos decimales»). La media de la prueba (art. 14.2), la CAU (art. 15.1) y la nota de admisión llevan tres cifras (doc07).
 - **Descartada:** mantener tres decimales (una nota de examen con milésimas no existe: el estudiante no puede sacar un 9,630).
 - **Tests:** 9,00; 4,00; 5,00; 9,63 con coma y con punto; el máximo imposible sigue en 8,800.
+
+## 2026-11-29 · Sesión 12 · Conjunto de control del RAG (12 preguntas de estudiante)
+- **Decisión:** se mide, **sin ajustar nada del sistema**, con 12 preguntas que escribió el equipo como las haría un estudiante. Van aparte de las 25 originales: `data/eval/preguntas_control.json` (anotación de cada una, con el documento y el artículo), `eval/evaluar_control.py` (reutiliza `eval/evaluar.py`; escribe en `eval/salidas/control/`, sin pisar los resultados originales ni `eval/resultados.md`).
+- **Protocolo (el de siempre):** `qwen3:4b-instruct` en limpio (`ollama stop`), `num_thread` 8, 3 llamadas de calentamiento, semilla 42, `temperature 0`, `think` False, `num_predict` 300, recuperación con reordenador (top-20), k = 3. Una sola ejecución.
+- **Anotación (leyendo el corpus):** 10 con respuesta y 2 sin respuesta (C10 nota de corte de ADE en la UAM; C12 asignatura de 2.º suspensa). La C12 es un juicio del anotador y discutible: el corpus solo exige el título de Bachiller (doc07 art. 4; doc08), sin hablar de una asignatura suspensa.
+
+| | Original (25) | Control (12) |
+|---|---|---|
+| acierto@1 con reordenador (medido) | 15/20 | 3/10 |
+| acierto@3 con reordenador (medido) | 19/20 | **5/10** |
+| acierto@5 con reordenador (medido) | 19/20 | 6/10 |
+| acierto@3 sin reordenador (medido) | 16/20 | 1/10 |
+| respondibles correctas (medido) | 11/20 | **3/10** |
+| abstención indebida en respondibles (medido) | 3/20 | 4/10 |
+| abstención en las sin respuesta (medido) | 5/5 | 2/2 |
+
+- **Por pregunta (medido):** rango del fragmento de oro con reordenador: C01 44, C02 2, C03 63, C04 93, C05 4, C06 79, C07 3, C08 1, C09 1, C11 1. Correctas: C07, C08, C11 (y las dos abstenciones debidas, C10 y C12). Fallos de recuperación (oro fuera del top-3): C01, C03, C04, C05, C06. Con el oro en los 3 fragmentos (C02, C07, C08, C09, C11) acertó 3/5: C02 respondió «90 minutos», pero el verificador de citas lo descartó («cifra no respaldada: 90») porque citó doc09 y no el doc07/doc15; C09 dijo «sí, hay convocatoria extraordinaria» sin el dato «julio» y citando otro fragmento (doc07_v025).
+- **Lectura honesta de la métrica:** la métrica es estricta (cita de oro y `dato_clave`). Fuera de ella, C05 dijo «tres cursos académicos» (correcto en el fondo, pero con el oro fuera de los 3 fragmentos), C04 contestó «sí, en convocatorias sucesivas» (incompleto: falta que es la prueba completa y cuenta la nota más alta) y C09 acertó en el fondo. En el fondo serían unas 5-6 útiles de 10, no 3, pero son juicios míos, no medidos.
+- **Pregunta 1 («fase general»):** en el corpus, «fase general» solo aparece en el RD 534/2024 para la prueba de mayores de 25 años (art. 28: «una general y otra específica», con **tres** ejercicios) y para la prueba anterior a la Ley Orgánica 8/2013; para la PAU de Bachillerato el término es **«fase de acceso»** (el que usan doc08 y doc13, con cuatro exámenes) y el RD habla de «prueba de acceso» (cuatro o cinco ejercicios, art. 12.1). La recuperación no encontró el oro (rango 44) y el modelo inventó el desglose (contestó «4 exámenes» con una lista de materias) y el verificador lo frenó («cifra no respaldada: 2»). Es un fallo de vocabulario: el estudiante dice «general» y el corpus dice «acceso». No se corrige aquí (regla del experimento); posible mejora futura, a decidir por el equipo: añadir sinónimos en la consulta.
+- **Contraste con las originales:** el 19/20 original se escribió con el corpus a la vista y comparte vocabulario con los textos; con preguntas coloquiales cae a 5/10 (estimado como más realista, con solo 10 preguntas y una ejecución: no hay intervalo de confianza). Lo más débil es la recuperación, no el generador.
+- **Variabilidad de tiempos en CPU (medido, `eval/evaluar_control.py --parte tiempos --id C11 --n 3`, recuperar + generar, mismo prompt de 1993 tokens y 99 de salida, mismo calentamiento):** 99,2 s, 20,8 s y 21,2 s. **Mínimo 20,8 s, máximo 99,2 s**: la primera llamada tras el calentamiento tardó casi 5 veces más que las otras dos (hipótesis, no probada: caché del prompt/estado de Ollama). En la tanda de 12 preguntas, la generación tardó de 46,1 s a 93,0 s (media 67,0 s, medido); por tanto, los segundos de una pregunta suelta no son predecibles en esta máquina.
+- **Descartado:** mezclar estas preguntas con las 25 (cambiaría la cifra de referencia 19/20); ajustar el sistema viendo los resultados (invalidaría la medida).

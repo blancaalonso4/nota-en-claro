@@ -1,0 +1,16 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|##########| 199/199 [00:00<00:00, 2199.04it/s]
+Loading weights:   0%|          | 0/201 [00:00<?, ?it/s]Loading weights:   3%|2         | 6/201 [00:00<00:17, 11.21it/s]Loading weights:  21%|##        | 42/201 [00:00<00:01, 84.43it/s]Loading weights: 100%|##########| 201/201 [00:00<00:00, 308.03it/s]
+qwen3:4b-instruct C01 correcto=0 abst=1 1890->110 tok 67.13 s
+qwen3:4b-instruct C02 correcto=0 abst=1 1915->39 tok 63.17 s
+qwen3:4b-instruct C03 correcto=0 abst=1 1842->64 tok 67.76 s
+qwen3:4b-instruct C04 correcto=0 abst=0 1741->82 tok 56.45 s
+qwen3:4b-instruct C05 correcto=0 abst=0 1782->96 tok 62.14 s
+qwen3:4b-instruct C06 correcto=0 abst=1 1849->65 tok 67.34 s
+qwen3:4b-instruct C07 correcto=1 abst=0 1802->195 tok 79.4 s
+qwen3:4b-instruct C08 correcto=1 abst=0 1923->228 tok 93.02 s
+qwen3:4b-instruct C09 correcto=0 abst=0 1847->65 tok 62.23 s
+qwen3:4b-instruct C10 correcto=1 abst=1 1557->63 tok 46.11 s
+qwen3:4b-instruct C11 correcto=1 abst=0 1993->98 tok 71.8 s
+qwen3:4b-instruct C12 correcto=1 abst=1 1905->96 tok 67.11 s
+qwen3:4b-instruct {"correctas": 5, "n": 12, "correctas_respondibles": 3, "n_respondibles": 10, "fidelidad": "3/5", "abstencion_sin_respuesta": "2/2", "abstencion_indebida": "4/10", "tokens_entrada_medio": 1837.2, "tokens_salida_medio": 100.1, "seg_generar_medio": 67.0, "seg_generar_max": 93.0, "seg_generar_total": 804.0, "think_enviado": true, "carga_modelo_s": 3.8}

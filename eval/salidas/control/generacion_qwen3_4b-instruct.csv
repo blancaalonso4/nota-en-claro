@@ -1,0 +1,13 @@
+﻿id,tipo,oro_en_k,abstiene,motivo,cita_oro,dato_ok,correcto,tokens_entrada,tokens_salida,seg_generar,seg_recuperar,respuesta,chunk_citado,fragmentos
+C01,normal,0,1,cifra no respaldada: ['2'],0,1,0,1890,110,67.13,18.794,"La fase general tiene 4 exámenes: Lengua Castellana y Literatura II, una de las dos materias (Historia de España o Historia de la Filosofía), Lengua Extranjera II y una materia específica de la modalidad.",doc15_v001,doc08_v001 doc15_v001 doc07_v040
+C02,normal,1,1,cifra no respaldada: ['90'],0,1,0,1915,39,63.17,3.738,Cada examen dura 90 minutos.,doc09_v000,doc09_v000 doc15_v002 doc15_v008
+C03,normal,0,1,el modelo dice NO CONSTA,0,0,0,1842,64,67.76,3.448,NO CONSTA,,doc16_v005 doc16_v002 doc16_v012
+C04,normal,0,0,,0,0,0,1741,82,56.45,3.741,"Sí, puedes volver a presentarte para subir nota en convocatorias sucesivas.",doc08_v005,doc13_v010 doc13_v009 doc08_v005
+C05,normal,0,0,,0,1,0,1782,96,62.14,3.0,"La nota de las asignaturas de la fase de admisión tiene validez durante tres cursos académicos, no tres años.",doc13_v006,doc08_v005 doc13_v006 doc08_v004
+C06,dificil,0,1,el modelo dice NO CONSTA,0,0,0,1849,65,67.34,3.141,NO CONSTA,,doc08_v006 doc13_v010 doc13_v006
+C07,normal,1,0,,1,1,1,1802,195,79.4,3.693,"Sí, puedes pedir que se revise tu examen, siempre que lo hagas dentro de un plazo de tres días hábiles siguientes a la publicación de las calificaciones.",doc07_v030,doc08_v020 doc13_v008 doc07_v030
+C08,normal,1,0,,1,1,1,1923,228,93.02,3.922,"Sí, puedes llevar calculadora al examen de Matemáticas, siempre que sea no programable, sin pantalla gráfica, sin capacidad de almacenar datos alfanuméricos ni realizar cálculos avanzados como derivadas o integrales.",doc02_v000,doc02_v000 doc08_v012 doc09_v006
+C09,normal,1,0,,0,0,0,1847,65,62.23,3.884,"Sí, hay convocatoria extraordinaria.",doc07_v025,doc08_v000 doc07_v025 doc16_v021
+C10,sin_respuesta,0,1,el modelo dice NO CONSTA,0,1,1,1557,63,46.11,3.126,NO CONSTA,,doc08_v025 doc13_v012 doc08_v023
+C11,normal,1,0,,1,1,1,1993,98,71.8,3.758,"Los precios públicos por inscripción en la PAU son de 93,02 euros, más 11,63 euros por cada materia de la Fase de Admisión.",doc17_v006,doc17_v006 doc15_v003 doc16_v002
+C12,sin_respuesta,0,1,el modelo dice NO CONSTA,0,1,1,1905,96,67.11,3.359,NO CONSTA,,doc18_v002 doc16_v008 doc13_v002

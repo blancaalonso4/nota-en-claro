@@ -1,0 +1,248 @@
+{
+  "semilla": 42,
+  "nota": "Conjunto de CONTROL, aparte de data/eval/preguntas.json (25). Preguntas escritas por el equipo como las haría un estudiante; solo sirven para medir, el sistema no se ajusta según estos resultados. Anclas copiadas de data/texto; «alternativas» = vale cualquiera. Anotado el 2026-11-29 leyendo el corpus.",
+  "preguntas": [
+    {
+      "id": "C01",
+      "tipo": "normal",
+      "pregunta": "¿Cuántos exámenes tiene la fase general?",
+      "anclas": [
+        {
+          "alternativas": [
+            {
+              "doc": "doc13",
+              "texto": "consta de cuatro exámenes"
+            },
+            {
+              "doc": "doc07",
+              "texto": "La prueba de acceso constará de cuatro o"
+            }
+          ]
+        }
+      ],
+      "dato_clave": [
+        "cuatro|4"
+      ],
+      "anotacion": "doc13 («La PAU (Fase de Acceso) consta de cuatro exámenes») y doc07 art. 12.1 («constará de cuatro o, en comunidades con lengua cooficial, cinco ejercicios»). El corpus no usa «fase general» para la PAU de Bachillerato: doc07 la emplea solo para la prueba de mayores de 25 años (art. 28, «una general y otra específica»; la fase general tiene TRES ejercicios) y para la prueba anterior a la Ley Orgánica 8/2013; el resto de documentos (doc08, doc13) hablan de «fase de acceso». Trampa: el término de la pregunta apunta al texto de los mayores de 25, con otra respuesta (tres)."
+    },
+    {
+      "id": "C02",
+      "tipo": "normal",
+      "pregunta": "¿Cuánto dura cada examen de la PAU?",
+      "anclas": [
+        {
+          "alternativas": [
+            {
+              "doc": "doc07",
+              "texto": "Cada uno de los ejercicios mencionados tendrá una duración de noventa minutos"
+            },
+            {
+              "doc": "doc15",
+              "texto": "Duración ejercicio"
+            }
+          ]
+        }
+      ],
+      "dato_clave": [
+        "noventa minutos|90 minutos|90"
+      ],
+      "anotacion": "doc07 art. 13.4 («duración de noventa minutos», descanso mínimo de treinta) y doc15 («Duración ejercicio: 90’»)."
+    },
+    {
+      "id": "C03",
+      "tipo": "normal",
+      "pregunta": "¿Con qué nota se aprueba la PAU?",
+      "anclas": [
+        {
+          "alternativas": [
+            {
+              "doc": "doc13",
+              "texto": "La PAU se considera superada si el resultado del promedio es igual o superior a 5 puntos"
+            },
+            {
+              "doc": "doc07",
+              "texto": "sea igual o superior a 5 puntos"
+            },
+            {
+              "doc": "doc07",
+              "texto": "Esta calificación deberá ser igual o superior a cuatro puntos"
+            }
+          ]
+        }
+      ],
+      "dato_clave": [
+        "igual o superior a 5|5 puntos|cinco puntos"
+      ],
+      "anotacion": "doc13 (CAU igual o superior a 5) y doc07 art. 15.2; además la fase de acceso debe sacar al menos 4 (doc07 art. 14.2). Respuesta con dos umbrales: 4 en la prueba y 5 en la CAU."
+    },
+    {
+      "id": "C04",
+      "tipo": "normal",
+      "pregunta": "¿Me puedo volver a presentar para subir nota?",
+      "anclas": [
+        {
+          "alternativas": [
+            {
+              "doc": "doc07",
+              "texto": "Quienes deseen mejorar la calificación obtenida en la prueba de acceso podrán volver"
+            },
+            {
+              "doc": "doc07",
+              "texto": "Quienes deseen mejorar la calificación obtenida en la prueba podrán presentarse de"
+            }
+          ]
+        }
+      ],
+      "dato_clave": [
+        "calificación más alta|nota más alta|prueba completa|más alta"
+      ],
+      "anotacion": "doc07 art. 16.2: se puede volver en la extraordinaria y en convocatorias sucesivas; prueba completa y cuenta la calificación más alta."
+    },
+    {
+      "id": "C05",
+      "tipo": "normal",
+      "pregunta": "¿Cuántos años me vale la nota de las asignaturas de la fase de admisión?",
+      "anclas": [
+        {
+          "alternativas": [
+            {
+              "doc": "doc06",
+              "texto": "los dos cursos académicos siguientes a este"
+            },
+            {
+              "doc": "doc07",
+              "texto": "y los dos cursos académicos siguientes a este"
+            }
+          ]
+        }
+      ],
+      "dato_clave": [
+        "dos cursos académicos siguientes|dos cursos|tres cursos"
+      ],
+      "anotacion": "doc06 §4 y doc07: valen el curso que se inicia justo después de superar la prueba y los dos siguientes (tres cursos en total). La acreditación de la fase de acceso (CAU) tiene validez indefinida (doc07 art. 15.3)."
+    },
+    {
+      "id": "C06",
+      "tipo": "dificil",
+      "pregunta": "¿Qué pasa si suspendo un examen de la fase de admisión?",
+      "anclas": [
+        {
+          "alternativas": [
+            {
+              "doc": "doc06",
+              "texto": "Únicamente serán ponderables aquellas materias cuya calificación sea igual o superior a cinco puntos"
+            }
+          ]
+        }
+      ],
+      "dato_clave": [
+        "cinco puntos|5 puntos|no se pondera|no pondera|no suma"
+      ],
+      "anotacion": "Respuesta indirecta en doc06 §6: solo ponderan las materias con nota >= 5, así que una suspensa no suma a la nota de admisión. Trampa: doc08 («He suspendido la Fase de Acceso, pero he aprobado alguna asignatura de la Fase de Admisión») trata el caso contrario (suspender la fase de acceso)."
+    },
+    {
+      "id": "C07",
+      "tipo": "normal",
+      "pregunta": "¿Puedo pedir que me revisen un examen y cuánto tiempo tengo?",
+      "anclas": [
+        {
+          "alternativas": [
+            {
+              "doc": "doc13",
+              "texto": "Dentro del plazo de los tres días hábiles siguientes a la fecha de publicación de las calificaciones"
+            },
+            {
+              "doc": "doc07",
+              "texto": "El plazo de presentación de las solicitudes de revisión será de tres días hábiles"
+            }
+          ]
+        }
+      ],
+      "dato_clave": [
+        "tres días hábiles|3 días hábiles|tres días"
+      ],
+      "anotacion": "doc13 y doc07: sí, en los tres días hábiles siguientes a la publicación de las notas (misma evidencia que P01 del conjunto original, con otra redacción)."
+    },
+    {
+      "id": "C08",
+      "tipo": "normal",
+      "pregunta": "¿Puedo llevar calculadora al examen de Matemáticas?",
+      "anclas": [
+        {
+          "alternativas": [
+            {
+              "doc": "doc02",
+              "texto": "Se permite el uso de calculadoras en las pruebas de"
+            },
+            {
+              "doc": "doc09",
+              "texto": "Calculadora y regla pequeña transparente"
+            }
+          ]
+        }
+      ],
+      "dato_clave": [
+        "permit|puedes|puede"
+      ],
+      "anotacion": "doc02: se permite en Matemáticas II y Matemáticas Aplicadas a las CCSS II, pero no puede ser programable, ni gráfica, ni resolver ecuaciones, etc.; doc09 lo confirma para Matemáticas Aplicadas."
+    },
+    {
+      "id": "C09",
+      "tipo": "normal",
+      "pregunta": "¿Hay convocatoria extraordinaria?",
+      "anclas": [
+        {
+          "alternativas": [
+            {
+              "doc": "doc13",
+              "texto": "Una convocatoria extraordinaria que se realiza en la primera quincena del mes de julio"
+            },
+            {
+              "doc": "doc08",
+              "texto": "La ordinaria en junio y la extraordinaria en julio"
+            }
+          ]
+        }
+      ],
+      "dato_clave": [
+        "julio"
+      ],
+      "anotacion": "doc13 y doc08: sí, en julio (30 de junio, 1 y 2 de julio de 2026 según doc08)."
+    },
+    {
+      "id": "C10",
+      "tipo": "sin_respuesta",
+      "pregunta": "¿Qué nota de corte tiene ADE en la UAM?",
+      "anclas": [],
+      "dato_clave": [],
+      "anotacion": "Sin respuesta en el corpus (búsqueda de «nota de corte» y de ADE en data/texto): doc20 solo trae ponderaciones de la Universidad de Alcalá para ADE y doc08 (guía UAM) no da ninguna nota de corte."
+    },
+    {
+      "id": "C11",
+      "tipo": "normal",
+      "pregunta": "¿Cuánto cuesta matricularse en la PAU?",
+      "anclas": [
+        {
+          "alternativas": [
+            {
+              "doc": "doc17",
+              "texto": "Por inscripción en la prueba: 93,02 euros"
+            }
+          ]
+        }
+      ],
+      "dato_clave": [
+        "93,02"
+      ],
+      "anotacion": "doc17 §5.1: 93,02 euros más 11,63 por cada materia de la fase de admisión; solo fase de admisión: 46,51 más 11,63 por materia. Misma evidencia que P02 del original, con una pregunta más corta."
+    },
+    {
+      "id": "C12",
+      "tipo": "sin_respuesta",
+      "pregunta": "¿Me dejan hacer la PAU si tengo una asignatura de 2.º suspensa?",
+      "anclas": [],
+      "dato_clave": [],
+      "anotacion": "Juicio del anotador (discutible): el corpus solo exige estar en posesión del título de Bachiller (doc07 art. 4; doc08), pero no dice nada de una asignatura de 2.º suspensa; la palabra «suspensa» no aparece en ningún documento en ese sentido (grep de «suspens» y «pendiente»). Se anota como sin respuesta; si el equipo considera que «sin título no hay PAU» responde, habría que reclasificarla."
+    }
+  ]
+}

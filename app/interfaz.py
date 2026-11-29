@@ -111,7 +111,7 @@ def zona_notas_manuales():
             st.rerun()
 
 
-COLOR_APROBADA, COLOR_SUSPENSA, COLOR_LINEA = '#2b6cb0', '#c05621', '#4a5568'      # azul (aprobada), naranja (suspensa), gris de la línea del 5
+COLOR_APROBADA, COLOR_SUSPENSA, COLOR_LINEA = '#1b365d', '#c2410c', '#4a5568'      # azul marino (aprobada), naranja (suspensa), gris de la línea del 5 (los mismos del tema)
 
 
 def grafico_notas(filas: list[dict]):
@@ -174,8 +174,10 @@ def zona_que_nota_necesito():
         with st.form('form_necesito'):
             corte = st.text_input('Nota de corte que buscas', key='corte_notas')
             c1, c2 = st.columns(2)
-            a = c1.selectbox('Ponderación de la materia de modalidad (fase de acceso)', nota_necesaria_opciones(), index=2, key='pond_a')
-            b = c2.selectbox('Ponderación de la materia de la fase de admisión', nota_necesaria_opciones(), index=2, key='pond_b')
+            ss.setdefault('pond_a', '0,2')       # valor inicial por el estado (con `index` y a la vez un valor guardado, Streamlit avisa)
+            ss.setdefault('pond_b', '0,2')
+            a = c1.selectbox('Ponderación de la materia de modalidad (fase de acceso)', nota_necesaria_opciones(), key='pond_a')
+            b = c2.selectbox('Ponderación de la materia de la fase de admisión', nota_necesaria_opciones(), key='pond_b')
             enviado = st.form_submit_button('Calcular')
         if not enviado:
             return
@@ -275,7 +277,8 @@ def cuenta_atras_cabecera():
         return
     tipo, dias = estado
     if tipo == 'futuro':
-        st.metric('Días para mi primer examen', dias)
+        with st.container(key='cuenta_atras'):         # la clave solo sirve para pintar el número en naranja (ver ESTILO_MINIMO)
+            st.metric('Días para mi primer examen', dias)
     elif tipo == 'hoy':
         st.success('¡Hoy es tu primer examen!')
     else:
@@ -427,10 +430,23 @@ def ir_al_chat():
     st.session_state.seccion = 'Chat'
 
 
+ESTILO_MINIMO = """
+<style>
+/* Único CSS propio (el tema de .streamlit/config.toml no tiene «color de acento»). Solo dos reglas, apoyadas en cosas que Streamlit
+   documenta: la clase st-key-<clave> de un widget con clave y el atributo de accesibilidad aria-checked. Si una versión futura las cambia,
+   la app sigue funcionando: solo se vería la pestaña activa en azul marino (el color principal) y la cuenta atrás en negro. */
+.st-key-seccion button[aria-checked="true"] { background-color: #c2410c !important; border-color: #c2410c !important; }
+.st-key-seccion button[aria-checked="true"] * { color: #ffffff !important; font-weight: 600; }          /* blanco sobre naranja: 5,18:1 */
+.st-key-cuenta_atras [data-testid="stMetricValue"] { color: #c2410c !important; }                       /* naranja sobre blanco: 5,18:1 */
+</style>
+"""
+
+
 def barra_secciones():
     """Barra de pestañas arriba. Es un control con clave `seccion`: su valor vive en el estado de la sesión, así que NO cambia con las
     recargas (tampoco mientras el modelo trabaja). Devuelve la sección activa (si se deselecciona, se queda la anterior)."""
     ss = st.session_state
+    st.markdown(ESTILO_MINIMO, unsafe_allow_html=True)
     elegida = st.segmented_control('Sección', SECCIONES, default=SECCION_INICIAL, key='seccion', label_visibility='collapsed',
                                    width='stretch')
     ss.seccion_activa = elegida or ss.get('seccion_activa', SECCION_INICIAL)
@@ -461,10 +477,13 @@ def main():
     barra_lateral(recursos)
     cuenta_atras_cabecera()
     seccion = barra_secciones()
+    st.space('small')
     aviso_pendiente(seccion)
     if seccion == 'Mis notas':
         zona_notas_manuales()
+        st.space('medium')
         zona_panel_notas(recursos)
+        st.space('medium')
         zona_que_nota_necesito()
     elif seccion == 'Mis datos':
         zona_contacto()
@@ -486,6 +505,7 @@ def main():
     if seccion == 'Chat':
         tarjeta_borrador(recursos)
         tarjeta_plan(recursos)
+        st.space('medium')
         panel_traza()
 
 

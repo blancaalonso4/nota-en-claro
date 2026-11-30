@@ -458,3 +458,9 @@ Prueba hecha a mano por el equipo el 2026-11-26 (**observada**, una vez cada cas
 - **Contraste (medido con la fórmula WCAG 2.x, `tests/test_tema.py`):** texto blanco sobre azul marino `#1b365d` = **12,12:1** (mínimo exigido 4,5:1). La regla CSS de la cabecera fuerza blanco y opacidad 1, de modo que el pie de foto no se atenúa.
 - **Alternativa descartada:** ponerlo solo junto al chat (no se vería en las otras dos pestañas) o en el pie de página (poco visible); también una ventana emergente al entrar (molesta y se cierra y se olvida).
 - **Tests (medido, `pytest -q`):** 390 en verde (antes 386): 3 en `tests/test_interfaz.py` (el aviso sale en cada pestaña) y 1 en `tests/test_tema.py` (va en la cabecera y su contraste es ≥ 4,5).
+
+## 2026-11-30 · Sesión 16 · Modelo financiero en el repositorio
+- **Decisión:** `docs/modelo_financiero.xlsx` se sube a git y `docs/consumo_tokens.md` lo señala como el lugar donde se calcula el coste por alumno a partir de los tokens medidos.
+- **Por qué:** así las cifras de coste son reproducibles y revisables junto al resto de la documentación; el libro separa medido (tokens) de estimado (usos, precios) como pide CLAUDE.md.
+- **Comprobación (leído del archivo, sin Excel):** el .xlsx es un zip válido, tiene 4 hojas, fórmulas en las hojas de resultados y no contiene nombres, correos ni teléfonos (solo referencias públicas de precios).
+- **Alternativa descartada:** copiar las cifras en un .md (se desincronizarían del modelo).

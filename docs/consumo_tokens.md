@@ -89,3 +89,6 @@ Los 1 143 archivos de `logs/` mezclan ejecuciones de tests y de uso manual (a ve
 | **Total** | **15** | 1.868 | 1.005.645 | 2.832.620 | 150.811.078 | 39.77 |
 
 Por modelo (ccusage, USD equivalentes): Sonnet 5.5 32,07 · Opus 5.5 7,68 · Haiku 5.5 0,02. No hay sesiones del proyecto el 22, 23, 24 y 27 de noviembre.
+
+## Coste por alumno · modelo financiero
+El coste por alumno se calcula en [`docs/modelo_financiero.xlsx`](modelo_financiero.xlsx), a partir de los tokens **medidos** de la Medida 1 de este documento (hoja «Consumo»: tokens por tipo de petición × usos por alumno y mes). Los tokens son medidos; los usos por alumno y mes, los precios y el resto de supuestos son **estimaciones** del equipo y así se etiquetan en la columna «Tipo» de la hoja «Supuestos». Todo lo demás se calcula con fórmulas (hojas «Resumen» y «Mensual»). Comprobado el 2026-11-30 (leyendo el archivo): se abre, tiene 4 hojas (Resumen, Supuestos, Consumo, Mensual) y no contiene datos personales.

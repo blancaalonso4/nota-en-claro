@@ -76,3 +76,11 @@ def test_las_fuentes_estan_en_el_repositorio_con_su_licencia_y_el_tema_las_usa(c
         assert cara['url'] == f'app/static/fuentes/{archivo.name}' and archivo.stat().st_size > 10_000
     licencia = (carpeta / 'LICENCIA-OFL.txt').read_text(encoding='utf-8')
     assert 'SIL OPEN FONT LICENSE Version 1.1' in licencia and 'Adobe' in licencia
+
+
+def test_el_aviso_de_ia_va_en_la_cabecera_en_blanco_sobre_azul_marino_con_contraste_suficiente(tema):
+    """El aviso (art. 50.1 del AI Act) se pinta dentro de la banda de la cabecera: texto blanco sobre #1b365d (12,12:1 medido)."""
+    codigo = INTERFAZ.read_text(encoding='utf-8')
+    assert 'st.caption(AVISO_IA)' in codigo and codigo.index('st.caption(AVISO_IA)') < codigo.index('barra_lateral(recursos)\n    cuenta')
+    assert 'background: #1b365d' in codigo and '.st-key-cabecera * { color: #ffffff !important; opacity: 1 !important' in codigo
+    assert contraste(BLANCO, tema['primaryColor']) >= 4.5

@@ -803,3 +803,12 @@ def test_que_nota_necesito_dice_que_la_media_sale_de_la_hoja_de_google(app):
     calcular_necesito(at, '13')
     assert any('Con tu media de Bachillerato de 8 (de tu hoja de Google), el máximo que puedes sacar es 12,800, aunque saques un 10 en todo. '
                'Para llegar a 13 necesitarías una media de Bachillerato de al menos 8,34.' in w.value for w in at.warning)
+
+
+@pytest.mark.parametrize('seccion', ['Chat', 'Mis notas', 'Mis datos'])
+def test_el_aviso_de_que_es_una_ia_sale_en_las_tres_pestanas(app, seccion):
+    """Artículo 50.1 del AI Act: el aviso está siempre a la vista, sea cual sea la pestaña."""
+    aviso = ('Nota en Claro es un asistente de inteligencia artificial: puede equivocarse. '
+             'Comprueba siempre la fuente citada y consulta las dudas importantes con tu orientador.')
+    at = app(None, seccion=seccion)
+    assert any(c.value == aviso for c in at.caption)

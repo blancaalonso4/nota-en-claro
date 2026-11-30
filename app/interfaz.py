@@ -431,6 +431,11 @@ def ir_al_chat():
     st.session_state.seccion = 'Chat'
 
 
+# Artículo 50.1 del AI Act: se avisa siempre de que se habla con una IA. Va en la banda de la cabecera (blanco sobre azul marino, 12,12:1).
+AVISO_IA = ('Nota en Claro es un asistente de inteligencia artificial: puede equivocarse. '
+            'Comprueba siempre la fuente citada y consulta las dudas importantes con tu orientador.')
+
+
 ESTILO_MINIMO = """
 <style>
 /* Único CSS propio. El tema de .streamlit/config.toml (colores, fuentes, esquinas redondeadas) hace casi todo; esto cubre lo que el tema no
@@ -480,6 +485,7 @@ def main():
     with st.container(key='cabecera'):         # banda azul marino con el título en blanco (ver ESTILO_MINIMO)
         st.title('Nota en Claro')
         st.caption('Dudas sobre la PAU de Madrid con la fuente citada, cálculo de tu nota de admisión, plan de estudio, informes y correo a tu orientador.')
+        st.caption(AVISO_IA)                   # en todas las pestañas: la cabecera se dibuja siempre
     barra_lateral(recursos)
     cuenta_atras_cabecera()
     seccion = barra_secciones()

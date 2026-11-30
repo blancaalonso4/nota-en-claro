@@ -288,3 +288,19 @@ Respuesta a la pregunta de Claude Code: opción «Usar «—»».
 > Ejecuta «npx ccusage@latest session» y quédate solo con las sesiones de este proyecto (carpeta proyecto_final_DL). Dame, en total y por día: tokens de entrada, de salida, de escritura en caché y de lectura de caché, y el coste equivalente en USD. Explica cómo has filtrado el proyecto. Añádelo a docs/consumo_tokens.md.
 >
 > Al terminar, dame un resumen corto con las dos tablas.
+
+## 2026-11-30 · Sesión 16 · aviso de que la app usa IA (art. 50.1 AI Act) y modelo financiero en el repositorio
+**Modelo:** Sonnet 5.5 · esfuerzo medio · modo Automático
+
+> Lee CLAUDE.md. No toques Google real. Tests en verde con .\.venv\Scripts\python.exe -m pytest -q antes de cada commit, git status limpio y sin push. Registra este prompt en docs/prompts.md como sesión 16 (Sonnet 5.5, esfuerzo medio, modo Automático) y las decisiones en docs/decisiones.md.
+>
+> COMMIT 1 · Aviso de que la app usa IA (artículo 50.1 del AI Act)
+> - Muestra siempre, de forma visible pero discreta (por ejemplo, bajo la frase de la cabecera o junto al chat), este aviso: «Nota en Claro es un asistente de inteligencia artificial: puede equivocarse. Comprueba siempre la fuente citada y consulta las dudas importantes con tu orientador.»
+> - Que se vea en las tres pestañas y que respete el contraste mínimo de 4,5:1 del tema (mídelo).
+> - Test que compruebe que el aviso aparece.
+> - Decisión en docs/decisiones.md: obligación de transparencia del artículo 50.1; la clasificación del sistema es riesgo limitado, no alto riesgo (anexo III, punto 3: no decide admisiones, no evalúa al alumno, no vigila exámenes).
+>
+> COMMIT 2 · Modelo financiero en el repositorio
+> - Añade a git docs/modelo_financiero.xlsx (ya está en la carpeta). Comprueba que se abre y que no tiene datos personales. Menciónalo en docs/consumo_tokens.md como el lugar donde se calcula el coste por alumno a partir de los tokens medidos.
+>
+> Al terminar, dame un resumen corto: dónde se ve el aviso, contraste medido, tests (total), commits y los pasos de la prueba manual.

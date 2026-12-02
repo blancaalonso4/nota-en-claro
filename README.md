@@ -20,19 +20,31 @@ Asistente para estudiantes de 2.º de Bachillerato en Madrid que preparan la PAU
    ollama pull qwen3:4b-instruct
    ```
 3. **Instalar Python 3.14** y comprobar `py -3.14 --version`.
-4. **Crear el entorno virtual:**
+4. **Abrir la terminal DENTRO de la carpeta del proyecto** (la que contiene `README.md` y la carpeta `app/`). Si la abres en otra carpeta, los comandos siguientes fallan.
+   - **Forma fácil:** en el Explorador de archivos entra en la carpeta del proyecto, haz clic derecho en un hueco vacío y elige **«Abrir en Terminal»**.
+   - **Alternativa:** abre PowerShell y entra con `cd`, por ejemplo:
+     ```powershell
+     cd C:\Users\<usuario>\nota-en-claro-main
+     ```
+   - **Cuidado con el zip de GitHub:** se descomprime como `nota-en-claro-main` y a veces deja una carpeta dentro de otra con el mismo nombre. Entra hasta la carpeta interior, la que tiene `README.md` y `app/` dentro (compruébalo con `dir`).
+   - **Descomprime fuera de OneDrive** (por ejemplo en `C:\Users\<usuario>`): OneDrive intentaría sincronizar los miles de ficheros del entorno virtual y todo iría lento o fallaría.
+5. **Crear el entorno virtual y activarlo:**
    ```powershell
    py -3.14 -m venv .venv
+   Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
    .venv\Scripts\Activate.ps1
    ```
-5. **Instalar dependencias:**
+   `Set-ExecutionPolicy -Scope Process` solo afecta a esa ventana de la terminal (al cerrarla se olvida) y evita el error «la ejecución de scripts está deshabilitada en este sistema» al activar. Si abres otra terminal, repite los dos últimos comandos. Sabrás que el entorno está activo porque la línea empieza por `(.venv)`.
+6. **Instalar dependencias:**
    ```powershell
    pip install -r requirements.txt
    ```
-6. **Lanzar la app** (un solo comando, desde la raíz del proyecto y con el entorno activado). Comprueba que Ollama responde y que `qwen3:4b-instruct` está descargado (si no, dice qué hacer), construye el índice en `data/indice/` si falta (la primera vez descarga el encoder) y abre la interfaz de Streamlit:
+7. **Lanzar la app** (un solo comando, desde la raíz del proyecto y con el entorno activado). Comprueba que Ollama responde y que `qwen3:4b-instruct` está descargado (si no, dice qué hacer), construye el índice en `data/indice/` si falta (la primera vez descarga el encoder) y abre la interfaz de Streamlit:
    ```powershell
    python -m app.app
    ```
+   **La primera pregunta tarda más** (hasta unos 3 minutos) porque Ollama carga el modelo en memoria; es normal, no está colgada. Las siguientes van más rápido.
+
    Opcional, prueba mínima por consola: `python eval/prueba_minima.py --id P01`.
 
 ## La interfaz
@@ -73,6 +85,10 @@ Pruebas sin Google ni Ollama: `python -m pytest -q`.
 ## Problemas frecuentes
 - **Ollama no está abierto:** el arranque lo detecta y lo dice. Ábrelo desde el menú Inicio o ejecuta `ollama serve`; si no está instalado, instálalo; comprueba con `ollama list` y vuelve a lanzar `python -m app.app`.
 - **Falta el modelo:** `ollama pull qwen3:4b-instruct`.
+- **«La ejecución de scripts está deshabilitada en este sistema»** al activar el entorno (`Activate.ps1`): ejecuta antes `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` y vuelve a activar. Solo afecta a esa ventana de la terminal.
+- **Los comandos no encuentran `requirements.txt` o `app/`:** la terminal no está en la carpeta del proyecto (la que contiene `README.md` y `app/`). Ábrela allí con clic derecho → «Abrir en Terminal» o con `cd`; ojo con la carpeta doble `nota-en-claro-main\nota-en-claro-main`.
+- **Todo va muy lento o falla al instalar:** el proyecto está dentro de OneDrive. Muévelo fuera (por ejemplo a `C:\Users\<usuario>`) y vuelve a crear el entorno.
+- **La primera pregunta tarda hasta unos 3 minutos:** es normal, Ollama está cargando el modelo en memoria.
 - **`ModuleNotFoundError`:** has ejecutado desde otra carpeta o sin el entorno. Colócate en la raíz del proyecto, activa el entorno (`.venv\Scripts\Activate.ps1`) y lanza `python -m app.app` desde ahí.
 - **Autorización de Google caducada** (el token caduca a los 7 días en modo prueba): repite `python -m app.mcp_servers.autorizar`.
 
